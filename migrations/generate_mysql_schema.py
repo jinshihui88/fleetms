@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Regenerate the MySQL DDL from the archived Elixir/Ecto migrations.
+"""Regenerate the MySQL DDL from the original Elixir/Ecto migrations.
+
+The original Elixir implementation has been removed from this repository; this
+script is kept for reference only. To re-run it, check out the original Elixir
+repository and point `LEGACY_ROOT` at it (the directory containing
+`priv/repo/migrations` and `priv/repo/tenant_migrations`).
 
 The original application used PostgreSQL schema-per-tenant multitenancy. The
 Spring Boot architecture uses a single MySQL database with row-level tenant
-isolation (`organization_id` on every tenant-scoped table). This script parses
-`legacy/priv/repo/migrations` and `legacy/priv/repo/tenant_migrations` so the
-column list stays faithful to the original domain model.
+isolation (`organization_id` on every tenant-scoped table).
 
 Usage:
-    python migrations/generate_mysql_schema.py > backend/src/main/resources/db/migration/V1__init_schema.sql
+    LEGACY_ROOT=/path/to/elixir-repo python migrations/generate_mysql_schema.py \
+        > backend/src/main/resources/db/migration/V1__init_schema.sql
 """
 
 import glob
@@ -18,9 +22,10 @@ import sys
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LEGACY_ROOT = os.environ.get("LEGACY_ROOT", os.path.join(ROOT, "legacy"))
 MIGRATIONS = sorted(
-    glob.glob(os.path.join(ROOT, "legacy/priv/repo/migrations/*.exs"))
-    + glob.glob(os.path.join(ROOT, "legacy/priv/repo/tenant_migrations/*.exs"))
+    glob.glob(os.path.join(LEGACY_ROOT, "priv/repo/migrations/*.exs"))
+    + glob.glob(os.path.join(LEGACY_ROOT, "priv/repo/tenant_migrations/*.exs"))
 )
 
 # Tables that are global (platform-wide) rather than per-organization.
@@ -100,6 +105,12 @@ def mysql_type(ecto_type):
 
 
 def main():
+    if not MIGRATIONS:
+        sys.stderr.write(
+            "No Ecto migration files found. Set LEGACY_ROOT to the original Elixir "
+            "repository checkout (expected priv/repo/migrations/*.exs).\n"
+        )
+        sys.exit(1)
     schema, order = parse_schema()
     out = [
         "-- FleetMS MySQL schema, generated from the archived Ecto migrations.",

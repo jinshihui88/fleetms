@@ -1,6 +1,6 @@
 # FleetMS
 
-车队维护与管理系统（车辆、维保工单、检查、故障、库存、油耗、费用、报表与多组织权限）。本次架构调整将后端主体改为 **Java Spring Boot + MySQL + Redis**，前端主体改为 **Vue 3 + TypeScript/JavaScript + CSS**，原 Elixir/Phoenix + Ash + Svelte 实现完整归档在 `legacy/`，供迁移对照。
+车队维护与管理系统（车辆、维保工单、检查、故障、库存、油耗、费用、报表与多组织权限）。后端为 **Java Spring Boot + MySQL + Redis + MyBatis-Plus**，前端为 **Vue 3 + TypeScript/JavaScript + CSS**；原 Elixir/Phoenix + Ash + Svelte 实现已从仓库删除。
 
 ## 1、技术栈及版本
 
@@ -89,9 +89,8 @@ frontend/                    Vue 3 前端
   src/views/                 仪表盘、通用列表/详情、表单构建器、报表、CSV 导入、设置、日历、后台
   src/styles/                tokens.css + app.css
 migrations/                  PostgreSQL → MySQL 迁移工具
-  generate_mysql_schema.py   从 legacy/priv/repo/*_migrations 解析生成 MySQL DDL
+  generate_mysql_schema.py   从原 Elixir Ecto 迁移解析生成 MySQL DDL（需原始 Elixir 仓库）
   pg_to_mysql.py             按 schema 逐表迁移数据并补齐 organization_id
-legacy/                      原 Phoenix/Ash/Svelte 实现（归档，不参与运行）
 mobile/                      Flutter 移动端（未改动）
 bruno/                       原 API 集合（用于兼容性回归）
 ```
@@ -137,7 +136,7 @@ Redis 职责：仪表盘汇总缓存（60s）、用户组织权限缓存、API K
 
 ## 6、数据迁移内容
 
-1. 表结构：`migrations/generate_mysql_schema.py` 解析 `legacy/priv/repo/migrations` 与 `tenant_migrations`，生成 66 张 MySQL 8 表（`V1__init_schema.sql`）；Ecto 类型映射为 `CHAR(36)` / `DATETIME(6)` / `DECIMAL(18,4)` / `JSON` / `TEXT`，所有租户表增加 `organization_id` 与索引。
+1. 表结构：`V1__init_schema.sql` 由原 Elixir 工程的 Ecto 迁移解析生成（生成脚本 `migrations/generate_mysql_schema.py` 仍保留，但需提供原始 Elixir 仓库才能重新执行），得到 66 张 MySQL 8 表；Ecto 类型映射为 `CHAR(36)` / `DATETIME(6)` / `DECIMAL(18,4)` / `JSON` / `TEXT`，所有租户表增加 `organization_id` 与索引。
 2. 组织映射：原 PostgreSQL 每个租户 schema 映射为 `organizations` 表中的一行，通过 `public_id` 与 `x-organization` 对齐。
 3. 数据搬迁：`migrations/pg_to_mysql.py` 先复制 public 全局表，再按租户 schema 复制业务表并写入 `organization_id`；支持 `--dry-run` 与 `--schema-org-map` 处理非标准 schema 名。
 4. 种子数据：`V2__seed.sql` 与旧版 seeds 对齐（演示组织、用户、角色权限、车辆、司机、工单、故障、油耗、零件）。
