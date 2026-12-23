@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fleetms.notifications.mapper.NotificationMapper">
+  <insert id="insertNotification">
+    INSERT INTO notifications (id, organization_id, recipient_id, type, title, body, path,
+                               inserted_at, updated_at)
+    VALUES (#{id}, #{orgId}, #{recipientId}, #{type}, #{title}, #{body}, #{path}, #{now}, #{now})
+  </insert>
+
+  <select id="unreadCount" resultType="java.lang.Integer">
+    SELECT COUNT(*) FROM notifications
+    WHERE organization_id = #{orgId} AND recipient_id = #{recipientId} AND read_at IS NULL
+  </select>
+</mapper>

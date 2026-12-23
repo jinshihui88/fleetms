@@ -1,0 +1,416 @@
+{
+  "resources": [
+    {
+      "type": "vehicle",
+      "table": "vehicles",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "-inserted_at",
+      "search": [
+        "name",
+        "license_plate",
+        "vin",
+        "chassis_number",
+        "model_code"
+      ],
+      "relationships": {
+        "vehicle_group_id": "vehicle-group"
+      },
+      "path": "vehicles"
+    },
+    {
+      "type": "vehicle-group",
+      "table": "vehicle_groups",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "name",
+      "search": [
+        "name"
+      ],
+      "path": "vehicle-groups"
+    },
+    {
+      "type": "vehicle-assignment",
+      "table": "vehicle_assignments",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "-start_datetime",
+      "search": [
+        "comments"
+      ],
+      "relationships": {
+        "vehicle_id": "vehicle",
+        "assignee_id": "user",
+        "driver_id": "driver"
+      },
+      "path": "assignments"
+    },
+    {
+      "type": "vehicle-renewal",
+      "table": "vehicle_renewals",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "due_date",
+      "search": [
+        "comments"
+      ],
+      "relationships": {
+        "vehicle_id": "vehicle",
+        "renewal_type_id": "renewal_type"
+      },
+      "path": "renewals"
+    },
+    {
+      "type": "work-order",
+      "table": "work_orders",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "-inserted_at",
+      "search": [
+        "description",
+        "comments",
+        "repair_category"
+      ],
+      "relationships": {
+        "vehicle_id": "vehicle",
+        "issued_by_id": "user",
+        "assigned_to_id": "user"
+      },
+      "path": "work-orders"
+    },
+    {
+      "type": "service-task",
+      "table": "service_tasks",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "name",
+      "search": [
+        "name",
+        "description"
+      ],
+      "path": "service-tasks"
+    },
+    {
+      "type": "service-group",
+      "table": "service_groups",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "name",
+      "search": [
+        "name",
+        "description"
+      ],
+      "path": "service-groups"
+    },
+    {
+      "type": "service-reminder",
+      "table": "service_reminders",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "next_due_date",
+      "search": [],
+      "relationships": {
+        "vehicle_id": "vehicle",
+        "service_task_id": "service-task",
+        "service_group_schedule_id": "service_group_schedule"
+      },
+      "path": "service-reminders"
+    },
+    {
+      "type": "vendor",
+      "table": "vendors",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "name",
+      "search": [
+        "name",
+        "contact_name",
+        "email"
+      ],
+      "relationships": {},
+      "path": "vendors"
+    },
+    {
+      "type": "issue",
+      "table": "issues",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "-inserted_at",
+      "search": [
+        "title",
+        "description"
+      ],
+      "relationships": {
+        "vehicle_id": "vehicle",
+        "reported_by_id": "user",
+        "assigned_to_id": "user",
+        "work_order_id": "work-order"
+      },
+      "path": "issues"
+    },
+    {
+      "type": "inspection-form",
+      "table": "inspection_forms",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "-inserted_at",
+      "search": [
+        "title",
+        "description"
+      ],
+      "path": "inspection-forms"
+    },
+    {
+      "type": "inspection-form-version",
+      "table": "inspection_form_versions",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "-version_number",
+      "search": [],
+      "relationships": {
+        "inspection_form_id": "inspection-form",
+        "published_by_id": "user"
+      },
+      "path": "inspection-form-versions"
+    },
+    {
+      "type": "inspection",
+      "table": "inspections",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "-inserted_at",
+      "search": [],
+      "relationships": {
+        "vehicle_id": "vehicle",
+        "inspection_form_version_id": "inspection-form-version",
+        "inspection_form_id": "inspection-form",
+        "submitted_by_id": "user"
+      },
+      "path": "inspections"
+    },
+    {
+      "type": "inspection-assignment",
+      "table": "inspection_assignments",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "due_on",
+      "search": [],
+      "relationships": {
+        "schedule_id": "inspection-schedule",
+        "vehicle_id": "vehicle",
+        "inspection_form_id": "inspection-form",
+        "assigned_to_id": "user",
+        "inspection_id": "inspection"
+      },
+      "path": "inspection-assignments"
+    },
+    {
+      "type": "inspection-schedule",
+      "table": "inspection_schedules",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "name",
+      "search": [
+        "name"
+      ],
+      "relationships": {
+        "inspection_form_id": "inspection-form",
+        "vehicle_id": "vehicle",
+        "assigned_to_id": "user"
+      },
+      "path": "inspection-schedules"
+    },
+    {
+      "type": "fuel-entry",
+      "table": "fuel_entries",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "-refueled_at",
+      "search": [
+        "location",
+        "notes",
+        "fuel_type"
+      ],
+      "relationships": {
+        "vehicle_id": "vehicle",
+        "refueled_by_id": "user"
+      },
+      "path": "fuel-entries"
+    },
+    {
+      "type": "expense",
+      "table": "expenses",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "-expense_date",
+      "search": [
+        "description",
+        "category"
+      ],
+      "relationships": {
+        "vehicle_id": "vehicle",
+        "vendor_id": "vendor"
+      },
+      "path": "expenses"
+    },
+    {
+      "type": "driver",
+      "table": "drivers",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "first_name",
+      "search": [
+        "first_name",
+        "last_name",
+        "phone",
+        "license_number"
+      ],
+      "path": "drivers"
+    },
+    {
+      "type": "contact",
+      "table": "contacts",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "name",
+      "search": [
+        "name",
+        "company",
+        "email",
+        "phone"
+      ],
+      "path": "contacts"
+    },
+    {
+      "type": "part",
+      "table": "parts",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "name",
+      "search": [
+        "name",
+        "part_number",
+        "oem_part_number",
+        "manufacturer"
+      ],
+      "path": "parts"
+    },
+    {
+      "type": "part-stock",
+      "table": "part_stocks",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "part_id",
+      "search": [],
+      "relationships": {
+        "part_id": "part",
+        "inventory_location_id": "inventory-location"
+      },
+      "path": "part-stocks"
+    },
+    {
+      "type": "inventory-location",
+      "table": "inventory_locations",
+      "orgScoped": true,
+      "softDelete": true,
+      "defaultSort": "name",
+      "search": [
+        "name",
+        "description"
+      ],
+      "path": "inventory-locations"
+    },
+    {
+      "type": "tag",
+      "table": "tags",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "name",
+      "search": [
+        "name"
+      ],
+      "path": "tags"
+    },
+    {
+      "type": "notification",
+      "table": "notifications",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "-inserted_at",
+      "search": [
+        "title",
+        "body"
+      ],
+      "relationships": {
+        "recipient_id": "user",
+        "actor_id": "user"
+      },
+      "path": "notifications"
+    },
+    {
+      "type": "role",
+      "table": "roles",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "name",
+      "search": [
+        "name",
+        "description"
+      ],
+      "path": "roles"
+    },
+    {
+      "type": "permission",
+      "table": "permissions",
+      "orgScoped": false,
+      "softDelete": false,
+      "defaultSort": "name",
+      "search": [
+        "name",
+        "label",
+        "group"
+      ],
+      "path": "permissions"
+    },
+    {
+      "type": "user-profile",
+      "table": "user_profiles",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "-inserted_at",
+      "search": [
+        "first_name",
+        "last_name"
+      ],
+      "relationships": {
+        "user_id": "user"
+      },
+      "path": "user-profiles"
+    },
+    {
+      "type": "user-role",
+      "table": "user_roles",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "-inserted_at",
+      "search": [],
+      "relationships": {
+        "user_id": "user",
+        "role_id": "role"
+      },
+      "path": "user-roles"
+    },
+    {
+      "type": "organization",
+      "table": "organizations",
+      "orgScoped": false,
+      "softDelete": false,
+      "defaultSort": "name",
+      "search": [
+        "name",
+        "public_id"
+      ],
+      "path": "organizations"
+    }
+  ]
+}

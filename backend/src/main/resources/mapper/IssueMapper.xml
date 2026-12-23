@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fleetms.vehicle_issues.mapper.IssueMapper">
+
+  <select id="nextIssueNumber" resultType="java.lang.Long">
+    SELECT COALESCE(MAX(issue_number), 0) + 1 FROM issues WHERE organization_id = #{orgId}
+  </select>
+
+  <update id="markResolved">
+    UPDATE issues SET resolved_at = #{at} WHERE id = #{id} AND organization_id = #{orgId}
+  </update>
+
+  <update id="markClosed">
+    UPDATE issues SET closed_at = #{at} WHERE id = #{id} AND organization_id = #{orgId}
+  </update>
+</mapper>

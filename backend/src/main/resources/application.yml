@@ -1,0 +1,71 @@
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: ${SERVER_CONTEXT_PATH:/}
+
+spring:
+  application:
+    name: fleetms
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/fleetms?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 4
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DB:0}
+      timeout: 2s
+  cache:
+    type: redis
+    redis:
+      time-to-live: 60s
+      key-prefix: "fleetms:"
+      use-key-prefix: true
+      cache-null-values: false
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+fleetms:
+  security:
+    jwt-secret: ${JWT_SECRET:change-this-secret-to-a-32-byte-random-value-in-production}
+    jwt-expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
+  storage:
+    dir: ${STORAGE_DIR:./storage}
+  scheduler:
+    enabled: ${SCHEDULER_ENABLED:true}
+
+springdoc:
+  api-docs:
+    path: /api/v1/open_api
+  swagger-ui:
+    path: /api/v1/docs
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.fleetms.accounts.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    call-setters-on-nulls: true
+    jdbc-type-for-null: NULL
+  global-config:
+    banner: false
+    db-config:
+      id-type: assign_uuid
+      table-underline: true
+
+logging:
+  level:
+    com.fleetms: INFO
+    org.springframework.security: WARN

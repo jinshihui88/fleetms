@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fleetms.reports.mapper.ReportMapper">
+
+  <select id="maintenance" resultType="java.util.LinkedHashMap">
+    SELECT w.work_order_number, w.status, w.repair_category, w.mileage, w.issued_at,
+           w.completed_at, v.name AS vehicle_name, v.license_plate
+    FROM work_orders w
+    LEFT JOIN vehicles v ON v.id = w.vehicle_id
+    WHERE w.organization_id = #{orgId} AND w.archived_at IS NULL
+    ORDER BY w.issued_at DESC
+  </select>
+
+  <select id="costOfOwnership" resultType="java.util.LinkedHashMap">
+    SELECT v.id, v.name, v.license_plate, v.purchase_price,
+      (SELECT COALESCE(SUM(cost), 0) FROM fuel_entries f
+         WHERE f.vehicle_id = v.id AND f.archived_at IS NULL) AS fuel_cost,
+      (SELECT COALESCE(SUM(amount), 0) FROM expenses e
+         WHERE e.vehicle_id = v.id AND e.archived_at IS NULL) AS expense_cost
+    FROM vehicles v
+    WHERE v.organization_id = #{orgId} AND v.archived_at IS NULL
+    ORDER BY v.name
+  </select>
+
+  <select id="fuel" resultType="java.util.LinkedHashMap">
+    SELECT f.refueled_at, f.odometer, f.quantity, f.cost, f.fuel_type, f.location,
+           v.name AS vehicle_name, v.license_plate
+    FROM fuel_entries f
+    LEFT JOIN vehicles v ON v.id = f.vehicle_id
+    WHERE f.organization_id = #{orgId} AND f.archived_at IS NULL
+    ORDER BY f.refueled_at DESC
+  </select>
+
+  <select id="roster" resultType="java.util.LinkedHashMap">
+    SELECT v.name AS vehicle_name, v.license_plate, v.status, d.first_name, d.last_name,
+           a.start_datetime, a.end_datetime
+    FROM vehicle_assignments a
+    LEFT JOIN vehicles v ON v.id = a.vehicle_id
+    LEFT JOIN drivers d ON d.id = a.driver_id
+    WHERE a.organization_id = #{orgId}
+    ORDER BY a.start_datetime DESC
+  </select>
+
+  <insert id="insertVehicle">
+    INSERT INTO vehicles (id, organization_id, name, license_plate, vin, chassis_number,
+                          model_code, category, type, status, year, mileage, notes,
+                          inserted_at, updated_at)
+    VALUES (#{id}, #{orgId}, #{name}, #{licensePlate}, #{vin}, #{chassisNumber},
+            #{modelCode}, #{category}, #{type}, #{status}, #{year}, #{mileage}, #{notes},
+            #{now}, #{now})
+  </insert>
+</mapper>

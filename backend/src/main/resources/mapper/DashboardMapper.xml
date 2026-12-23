@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fleetms.dashboard.mapper.DashboardMapper">
+
+  <select id="summary" resultType="java.util.LinkedHashMap">
+    SELECT
+      (SELECT COUNT(*) FROM vehicles WHERE organization_id = #{orgId}) AS total_vehicles,
+      (SELECT COUNT(*) FROM vehicles WHERE organization_id = #{orgId} AND status = 'Active') AS active_vehicles,
+      (SELECT COUNT(*) FROM vehicles WHERE organization_id = #{orgId} AND status = 'Maintenance') AS maintenance_vehicles,
+      (SELECT COUNT(*) FROM issues WHERE organization_id = #{orgId} AND archived_at IS NULL AND status = 'Open') AS open_issues,
+      (SELECT COUNT(*) FROM work_orders WHERE organization_id = #{orgId} AND archived_at IS NULL AND status = 'Open') AS open_work_orders,
+      (SELECT COUNT(*) FROM issues WHERE organization_id = #{orgId} AND archived_at IS NULL) AS total_issues,
+      (SELECT COUNT(*) FROM service_reminders WHERE organization_id = #{orgId} AND archived_at IS NULL) AS total_reminders,
+      (SELECT COUNT(*) FROM service_reminders WHERE organization_id = #{orgId} AND archived_at IS NULL
+          AND next_due_date &lt;= #{soon}) AS due_reminders,
+      (SELECT COUNT(*) FROM vehicle_renewals WHERE organization_id = #{orgId} AND archived_at IS NULL
+          AND due_date &lt;= #{due}) AS due_renewals,
+      (SELECT COUNT(DISTINCT p.id) FROM parts p
+          LEFT JOIN part_stocks s ON s.part_id = p.id AND s.organization_id = p.organization_id
+          WHERE p.organization_id = #{orgId} AND p.archived_at IS NULL AND p.track_inventory = 1
+          AND COALESCE(s.quantity, 0) &lt;= COALESCE(p.quantity_threshold, 0)) AS low_stock_parts,
+      (SELECT COALESCE(SUM(cost), 0) FROM fuel_entries WHERE organization_id = #{orgId}
+          AND archived_at IS NULL AND refueled_at &gt;= #{since}) AS month_fuel_spend,
+      (SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE organization_id = #{orgId}
+          AND archived_at IS NULL AND expense_date &gt;= #{sinceDate}) AS month_expense_spend
+  </select>
+
+  <select id="openIssuesByMonth" resultType="java.util.LinkedHashMap">
+    SELECT DATE_FORMAT(reported_at, '%Y-%m') AS `month`, COUNT(*) AS total
+    FROM issues
+    WHERE organization_id = #{orgId} AND archived_at IS NULL
+      AND reported_at &gt;= #{start} AND reported_at &lt; #{end}
+    GROUP BY DATE_FORMAT(reported_at, '%Y-%m')
+  </select>
+
+  <select id="openIssuesByPriority" resultType="java.util.LinkedHashMap">
+    SELECT COALESCE(priority, 'Unspecified') AS priority, COUNT(*) AS total
+    FROM issues
+    WHERE organization_id = #{orgId} AND archived_at IS NULL AND status IN ('Open', 'In Progress')
+    GROUP BY priority
+  </select>
+
+  <select id="fleetStatus" resultType="java.util.LinkedHashMap">
+    SELECT COALESCE(status, 'Unset') AS status, COUNT(*) AS total
+    FROM vehicles
+    WHERE organization_id = #{orgId}
+    GROUP BY status
+  </select>
+
+  <select id="dueReminders" resultType="java.util.LinkedHashMap">
+    SELECT r.id, r.next_due_date, r.mileage_interval, r.time_interval, v.name AS vehicle_name
+    FROM service_reminders r
+    LEFT JOIN vehicles v ON v.id = r.vehicle_id
+    WHERE r.organization_id = #{orgId} AND r.archived_at IS NULL AND r.next_due_date &lt;= #{soon}
+    ORDER BY r.next_due_date ASC
+    LIMIT 10
+  </select>
+
+  <select id="dueRenewals" resultType="java.util.LinkedHashMap">
+    SELECT n.id, n.due_date, v.name AS vehicle_name
+    FROM vehicle_renewals n
+    LEFT JOIN vehicles v ON v.id = n.vehicle_id
+    WHERE n.organization_id = #{orgId} AND n.archived_at IS NULL AND n.due_date &lt;= #{due}
+    ORDER BY n.due_date ASC
+    LIMIT 10
+  </select>
+
+  <select id="recentIssues" resultType="java.util.LinkedHashMap">
+    SELECT i.id, i.title, i.priority, i.status, i.reported_at, v.name AS vehicle_name
+    FROM issues i
+    LEFT JOIN vehicles v ON v.id = i.vehicle_id
+    WHERE i.organization_id = #{orgId} AND i.archived_at IS NULL
+    ORDER BY i.inserted_at DESC
+    LIMIT 8
+  </select>
+
+  <select id="lowStock" resultType="java.util.LinkedHashMap">
+    SELECT p.id, p.name, p.part_number, p.quantity_threshold, COALESCE(SUM(s.quantity), 0) AS on_hand
+    FROM parts p
+    LEFT JOIN part_stocks s ON s.part_id = p.id AND s.organization_id = p.organization_id
+    WHERE p.organization_id = #{orgId} AND p.archived_at IS NULL AND p.track_inventory = 1
+    GROUP BY p.id, p.name, p.part_number, p.quantity_threshold
+    HAVING COALESCE(SUM(s.quantity), 0) &lt;= COALESCE(p.quantity_threshold, 0)
+    LIMIT 10
+  </select>
+</mapper>

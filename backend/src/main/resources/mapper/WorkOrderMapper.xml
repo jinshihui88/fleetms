@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fleetms.maintenance.mapper.WorkOrderMapper">
+
+  <select id="nextWorkOrderNumber" resultType="java.lang.Long">
+    SELECT COALESCE(MAX(work_order_number), 0) + 1 FROM work_orders WHERE organization_id = #{orgId}
+  </select>
+
+  <update id="markCompleted">
+    UPDATE work_orders SET completed_at = #{at}
+    WHERE id = #{id} AND organization_id = #{orgId}
+  </update>
+
+  <select id="vehicleReadings" resultType="java.util.LinkedHashMap">
+    SELECT vehicle_id, MAX(mileage) AS mileage, MAX(hours) AS hours
+    FROM work_orders
+    WHERE id = #{workOrderId} AND organization_id = #{orgId} AND vehicle_id IS NOT NULL
+    GROUP BY vehicle_id
+  </select>
+
+  <update id="raiseVehicleMileage">
+    UPDATE vehicles SET mileage = #{mileage}
+    WHERE id = #{vehicleId} AND organization_id = #{orgId}
+      AND (mileage IS NULL OR mileage &lt; #{mileage})
+  </update>
+
+  <update id="raiseVehicleHours">
+    UPDATE vehicles SET hours = #{hours}
+    WHERE id = #{vehicleId} AND organization_id = #{orgId}
+      AND (hours IS NULL OR hours &lt; #{hours})
+  </update>
+
+  <select id="partUsage" resultType="java.util.LinkedHashMap">
+    SELECT p.part_id, p.quantity
+    FROM work_order_service_task_parts p
+    JOIN work_order_service_tasks t ON t.id = p.work_order_service_task_id
+    JOIN work_orders w ON w.id = t.work_order_id
+    WHERE w.id = #{workOrderId} AND w.organization_id = #{orgId} AND p.part_id IS NOT NULL
+  </select>
+
+  <update id="consumeStock">
+    UPDATE part_stocks SET quantity = GREATEST(0, COALESCE(quantity, 0) - #{quantity})
+    WHERE part_id = #{partId} AND organization_id = #{orgId}
+  </update>
+</mapper>

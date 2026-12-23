@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fleetms.inspections.mapper.InspectionMapper">
+  <update id="completeAssignments">
+    UPDATE inspection_assignments SET completed_at = #{at}
+    WHERE inspection_id = #{inspectionId} AND organization_id = #{orgId}
+  </update>
+</mapper>
