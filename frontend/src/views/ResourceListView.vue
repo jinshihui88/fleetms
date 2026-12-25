@@ -22,6 +22,13 @@ const sort = ref('');
 const page = ref(1);
 const size = ref(25);
 const filters = reactive<Record<string, string>>({});
+
+/** 初始化筛选条件：全部默认为空值，对应「xxx：全部」选项 */
+function initFilters() {
+  Object.keys(filters).forEach(k => delete filters[k]);
+  for (const flt of RESOURCES[props.resourceType]?.filters || []) filters[flt.key] = '';
+}
+initFilters();
 const modalOpen = ref(false);
 const editingId = ref<string | null>(null);
 const form = reactive<Record<string, any>>({});
@@ -50,6 +57,13 @@ onMounted(() => {
 });
 watch(() => route.params.id, id => {
   if (props.edit && id) openEdit(String(id));
+});
+// 同类列表路由之间切换时组件会被复用，需重置筛选（回到「全部」）并重新加载
+watch(() => props.resourceType, () => {
+  initFilters();
+  q.value = String(route.query.q || '');
+  page.value = 1;
+  load();
 });
 
 function openCreate() {

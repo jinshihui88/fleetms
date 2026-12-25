@@ -38,6 +38,20 @@ function saveGroupState() {
   localStorage.setItem(GROUP_STATE_KEY, JSON.stringify(groupState));
 }
 function isGroupOpen(title: string) { return groupState[title] !== false; }
+
+// 设置类子路由（个人资料/组织/成员/角色/标签/账单等）统一高亮「设置」菜单
+const SETTINGS_ROUTES = ['settings', 'profile', 'organization-settings', 'billing', 'users'];
+function isActive(path: string) {
+  const base = `/o/${orgId.value}${path ? '/' + path : ''}`;
+  if (route.path === base) return true;
+  if (path === 'settings') {
+    const prefix = `/o/${orgId.value}/`;
+    if (!route.path.startsWith(prefix)) return false;
+    const rel = route.path.slice(prefix.length);
+    return SETTINGS_ROUTES.some(r => rel === r || rel.startsWith(r + '/'));
+  }
+  return false;
+}
 function toggleGroup(title: string) {
   if (collapsed.value) {
     toggleSidebar();
@@ -50,7 +64,7 @@ function toggleGroup(title: string) {
 }
 watch(() => route.path, () => {
   for (const group of NAV_GROUPS) {
-    const active = group.items.some(item => route.path === `/o/${orgId.value}${item.path ? '/' + item.path : ''}`);
+    const active = group.items.some(item => isActive(item.path));
     if (active && groupState[group.title] === false) {
       groupState[group.title] = true;
       saveGroupState();
@@ -100,7 +114,7 @@ function signOut() {
               :key="item.path"
               :to="`/o/${orgId}${item.path ? '/' + item.path : ''}`"
               class="nav-link"
-              :class="{ active: route.path === `/o/${orgId}${item.path ? '/' + item.path : ''}` }"
+              :class="{ active: isActive(item.path) }"
               :title="item.label"
               @click="sidebarOpen = false"
             >

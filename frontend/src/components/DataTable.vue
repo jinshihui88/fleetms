@@ -8,8 +8,19 @@ const props = defineProps<{
   basePath?: string;
   idKey?: string;
   emptyText?: string;
+  showDelete?: boolean;
+  canDelete?: (row: Record<string, any>) => boolean;
 }>();
-const emit = defineEmits<{ (e: 'sort', key: string): void; (e: 'open', row: Record<string, any>): void }>();
+const emit = defineEmits<{
+  (e: 'sort', key: string): void;
+  (e: 'open', row: Record<string, any>): void;
+  (e: 'delete', row: Record<string, any>): void;
+}>();
+
+/** 操作列删除按钮是否显示：showDelete 开启且未被 canDelete 拦截（如系统角色） */
+function deleteVisible(row: Record<string, any>): boolean {
+  return !!props.showDelete && (!props.canDelete || props.canDelete(row));
+}
 
 const tick = ref(0);
 async function refreshLookups() {
@@ -106,6 +117,7 @@ function badgeClass(value: any): string {
           <td class="actions">
             <button class="btn btn-sm btn-ghost" @click="emit('open', row)">查看</button>
             <router-link v-if="basePath" class="btn btn-sm btn-ghost" :to="`${basePath}/${row[idKey || 'id']}/edit`">编辑</router-link>
+            <button v-if="deleteVisible(row)" class="btn btn-sm btn-ghost" style="color:var(--danger)" @click="emit('delete', row)">删除</button>
           </td>
         </tr>
         <tr v-if="!rows.length"><td :colspan="columns.length + 1" class="empty">{{ emptyText || '暂无记录' }}</td></tr>

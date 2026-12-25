@@ -67,7 +67,6 @@ export const RESOURCES: Record<string, ResourceConfig> = {
   'vehicle-renewal': {
     type: 'vehicle-renewal', title: '证件续期', section: '车队管理', path: 'renewals',
     columns: ['vehicle_id', 'renewal_type_id', 'due_date', 'recurrence_interval', 'notify_before', 'last_completed_date'],
-    filters: [{ key: 'status', label: '状态', options: ['有效', '已完成'] }],
     fields: [
       f('vehicle_id', '车辆 ID'), f('renewal_type_id', '续期类型 ID'),
       f('due_date', '到期日期', 'date', { required: true }),
@@ -334,11 +333,6 @@ export const NAV_GROUPS: Array<{ title: string; items: Array<{ label: string; pa
     { label: '仓库位置', path: 'inventory-locations' }
   ]},
   { title: '组织管理', items: [
-    { label: '用户与角色', path: 'users' },
-    { label: '角色', path: 'roles' },
-    { label: '标签', path: 'tags' },
-    { label: '设置', path: 'settings' },
-    { label: '组织设置', path: 'organization-settings' },
-    { label: '账单', path: 'billing' }
+    { label: '设置', path: 'settings' }
   ]}
 ];
