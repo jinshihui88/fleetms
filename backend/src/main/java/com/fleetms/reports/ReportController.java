@@ -64,7 +64,7 @@ public class ReportController {
     private void resolveTenant(String orgId) {
         if (TenantContext.orgId() != null) return;
         var org = organizations.findByPublicIdOrId(orgId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Organization not found."));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "组织不存在。"));
         TenantContext.setOrg(org.getId(), org.getPublicId());
     }
 }

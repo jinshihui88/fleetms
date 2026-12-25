@@ -72,7 +72,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (org == null || !"active".equalsIgnoreCase(org.getStatus())) {
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 response.setContentType("application/json");
-                response.getWriter().write("{\"errors\":[{\"status\":\"403\",\"code\":\"FORBIDDEN\",\"detail\":\"Unknown or suspended organization.\"}]}");
+                response.getWriter().write("{\"errors\":[{\"status\":\"403\",\"code\":\"FORBIDDEN\",\"detail\":\"组织不存在或已停用。\"}]}");
                 return;
             }
             TenantContext.setOrg(org.getId(), org.getPublicId());

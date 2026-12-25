@@ -19,18 +19,18 @@ public class UploadController {
 
     @PostMapping
     public ApiResponse<Map<String, Object>> create(@RequestParam("file") MultipartFile file) {
-        return ApiResponse.ok(storage.store(file), "Upload stored.");
+        return ApiResponse.ok(storage.store(file), "上传成功。");
     }
 
     @DeleteMapping
     public ApiResponse<Void> delete(@RequestParam("key") String key) {
         storage.delete(key);
-        return new ApiResponse<>(true, null, "Upload deleted.", java.time.Instant.now());
+        return new ApiResponse<>(true, null, "文件已删除。", java.time.Instant.now());
     }
 
     @PostMapping("/delete")
     public ApiResponse<Void> deleteLegacy(@RequestParam("key") String key) {
         storage.delete(key);
-        return new ApiResponse<>(true, null, "Upload deleted.", java.time.Instant.now());
+        return new ApiResponse<>(true, null, "文件已删除。", java.time.Instant.now());
     }
 }

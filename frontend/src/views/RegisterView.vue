@@ -19,7 +19,7 @@ async function onSubmit() {
     await auth.login({ email: email.value, password: password.value });
     router.push('/orgs/new');
   } catch (e: any) {
-    error.value = e.message || 'Registration failed.';
+    error.value = e.message || '注册失败。';
   } finally {
     busy.value = false;
   }
@@ -29,16 +29,16 @@ async function onSubmit() {
 <template>
   <div class="auth-page">
     <div class="card auth-card">
-      <h1>Create account</h1>
-      <p class="subtitle">Start managing your fleet</p>
+      <h1>创建账号</h1>
+      <p class="subtitle">开始管理您的车队</p>
       <div v-if="error" class="alert alert-error">{{ error }}</div>
       <form @submit.prevent="onSubmit">
-        <div class="field"><label>Name</label><input v-model="name" required /></div>
-        <div class="field"><label>Email</label><input v-model="email" type="email" required /></div>
-        <div class="field"><label>Password</label><input v-model="password" type="password" required minlength="8" /></div>
-        <button class="btn btn-primary" style="width:100%" :disabled="busy">Register</button>
+        <div class="field"><label>姓名</label><input v-model="name" required /></div>
+        <div class="field"><label>邮箱</label><input v-model="email" type="email" required /></div>
+        <div class="field"><label>密码</label><input v-model="password" type="password" required minlength="8" /></div>
+        <button class="btn btn-primary" style="width:100%" :disabled="busy">注册</button>
       </form>
-      <div class="auth-footer"><router-link to="/sign-in">Back to sign in</router-link></div>
+      <div class="auth-footer"><router-link to="/sign-in">返回登录</router-link></div>
     </div>
   </div>
 </template>

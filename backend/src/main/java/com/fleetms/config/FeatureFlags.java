@@ -27,7 +27,7 @@ public class FeatureFlags {
     }
 
     public void set(String flag, boolean enabled) {
-        if (!KNOWN.contains(flag)) throw new IllegalArgumentException("Unknown feature flag: " + flag);
+        if (!KNOWN.contains(flag)) throw new IllegalArgumentException("未知功能开关：" + flag);
         redis.opsForValue().set(PREFIX + flag, enabled);
     }
 

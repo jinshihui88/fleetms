@@ -82,7 +82,7 @@ async function save() {
   finally { busy.value = false; }
 }
 async function remove(row: Record<string, any>) {
-  if (!confirm(`Delete ${cfg.value.title.toLowerCase()} "${row.name || row.title || row.id}"?`)) return;
+  if (!confirm(`确定删除${cfg.value.title}「${row.name || row.title || row.id}」吗？`)) return;
   try { await deleteResource(cfg.value.type, row.id); await load(); }
   catch (e: any) { error.value = e.message; }
 }
@@ -95,31 +95,31 @@ function onSort(key: string) {
 <template>
   <AppShell>
     <div class="page-head">
-      <div><h1>{{ cfg.title }}</h1><p>Manage {{ cfg.title.toLowerCase() }} in this organization</p></div>
-      <button class="btn btn-primary" @click="openCreate">+ New {{ cfg.title.replace(/s$/, '') }}</button>
+      <div><h1>{{ cfg.title }}</h1><p>管理本组织下的{{ cfg.title }}</p></div>
+      <button class="btn btn-primary" @click="openCreate">+ 新增{{ cfg.title }}</button>
     </div>
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div class="card">
       <div class="toolbar">
-        <input v-model="q" type="search" placeholder="Search..." style="min-width:220px" @keyup.enter="page = 1; load()" />
+        <input v-model="q" type="search" placeholder="搜索..." style="min-width:220px" @keyup.enter="page = 1; load()" />
         <template v-for="flt in cfg.filters" :key="flt.key">
           <select v-model="filters[flt.key]" @change="page = 1; load()">
-            <option value="">{{ flt.label }}: All</option>
+            <option value="">{{ flt.label }}：全部</option>
             <option v-for="opt in flt.options" :key="opt" :value="opt">{{ opt }}</option>
           </select>
         </template>
         <span class="spacer"></span>
-        <button class="btn btn-ghost btn-sm" @click="load">Refresh</button>
+        <button class="btn btn-ghost btn-sm" @click="load">刷新</button>
       </div>
       <DataTable
         :rows="rows" :columns="cfg.columns" :base-path="cfg.showLink ? basePath : undefined"
         @sort="onSort" @open="editingId = $event.id; Object.assign(form, $event); modalOpen = true"
       />
       <div class="pagination">
-        <span>{{ meta.total ?? rows.length }} records · Page {{ page }} of {{ meta.pages || 1 }}</span>
+        <span>共 {{ meta.total ?? rows.length }} 条记录 · 第 {{ page }} / {{ meta.pages || 1 }} 页</span>
         <div class="pagination-btns">
-          <button class="btn btn-ghost btn-sm" :disabled="page <= 1" @click="page--; load()">Previous</button>
-          <button class="btn btn-ghost btn-sm" :disabled="page >= (meta.pages || 1)" @click="page++; load()">Next</button>
+          <button class="btn btn-ghost btn-sm" :disabled="page <= 1" @click="page--; load()">上一页</button>
+          <button class="btn btn-ghost btn-sm" :disabled="page >= (meta.pages || 1)" @click="page++; load()">下一页</button>
         </div>
       </div>
     </div>
@@ -127,13 +127,13 @@ function onSort(key: string) {
     <div v-if="modalOpen" class="modal-backdrop" @click.self="modalOpen = false">
       <div class="modal">
         <div class="modal-header">
-          <h3>{{ editingId ? 'Edit' : 'New' }} {{ cfg.title.replace(/s$/, '') }}</h3>
+          <h3>{{ editingId ? '编辑' : '新增' }}{{ cfg.title }}</h3>
           <button class="icon-btn" @click="modalOpen = false">✕</button>
         </div>
         <div class="modal-body"><ResourceForm :fields="cfg.fields" v-model="form" /></div>
         <div class="modal-footer">
-          <button class="btn btn-ghost" @click="modalOpen = false">Cancel</button>
-          <button class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? 'Saving...' : 'Save' }}</button>
+          <button class="btn btn-ghost" @click="modalOpen = false">取消</button>
+          <button class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? '保存中...' : '保存' }}</button>
         </div>
       </div>
     </div>

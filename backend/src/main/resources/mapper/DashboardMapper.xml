@@ -6,10 +6,10 @@
   <select id="summary" resultType="java.util.LinkedHashMap">
     SELECT
       (SELECT COUNT(*) FROM vehicles WHERE organization_id = #{orgId}) AS total_vehicles,
-      (SELECT COUNT(*) FROM vehicles WHERE organization_id = #{orgId} AND status = 'Active') AS active_vehicles,
-      (SELECT COUNT(*) FROM vehicles WHERE organization_id = #{orgId} AND status = 'Maintenance') AS maintenance_vehicles,
-      (SELECT COUNT(*) FROM issues WHERE organization_id = #{orgId} AND archived_at IS NULL AND status = 'Open') AS open_issues,
-      (SELECT COUNT(*) FROM work_orders WHERE organization_id = #{orgId} AND archived_at IS NULL AND status = 'Open') AS open_work_orders,
+      (SELECT COUNT(*) FROM vehicles WHERE organization_id = #{orgId} AND status = '在用') AS active_vehicles,
+      (SELECT COUNT(*) FROM vehicles WHERE organization_id = #{orgId} AND status = '维保中') AS maintenance_vehicles,
+      (SELECT COUNT(*) FROM issues WHERE organization_id = #{orgId} AND archived_at IS NULL AND status = '待处理') AS open_issues,
+      (SELECT COUNT(*) FROM work_orders WHERE organization_id = #{orgId} AND archived_at IS NULL AND status = '待处理') AS open_work_orders,
       (SELECT COUNT(*) FROM issues WHERE organization_id = #{orgId} AND archived_at IS NULL) AS total_issues,
       (SELECT COUNT(*) FROM service_reminders WHERE organization_id = #{orgId} AND archived_at IS NULL) AS total_reminders,
       (SELECT COUNT(*) FROM service_reminders WHERE organization_id = #{orgId} AND archived_at IS NULL
@@ -35,14 +35,14 @@
   </select>
 
   <select id="openIssuesByPriority" resultType="java.util.LinkedHashMap">
-    SELECT COALESCE(priority, 'Unspecified') AS priority, COUNT(*) AS total
+    SELECT COALESCE(priority, '未指定') AS priority, COUNT(*) AS total
     FROM issues
-    WHERE organization_id = #{orgId} AND archived_at IS NULL AND status IN ('Open', 'In Progress')
+    WHERE organization_id = #{orgId} AND archived_at IS NULL AND status IN ('待处理', '处理中')
     GROUP BY priority
   </select>
 
   <select id="fleetStatus" resultType="java.util.LinkedHashMap">
-    SELECT COALESCE(status, 'Unset') AS status, COUNT(*) AS total
+    SELECT COALESCE(status, '未设置') AS status, COUNT(*) AS total
     FROM vehicles
     WHERE organization_id = #{orgId}
     GROUP BY status

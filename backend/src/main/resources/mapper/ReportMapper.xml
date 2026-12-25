@@ -19,7 +19,7 @@
       (SELECT COALESCE(SUM(amount), 0) FROM expenses e
          WHERE e.vehicle_id = v.id AND e.archived_at IS NULL) AS expense_cost
     FROM vehicles v
-    WHERE v.organization_id = #{orgId} AND v.archived_at IS NULL
+    WHERE v.organization_id = #{orgId}
     ORDER BY v.name
   </select>
 

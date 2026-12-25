@@ -8,7 +8,8 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8080',
       '/health': 'http://localhost:8080',
-      '/o': 'http://localhost:8080'
+      '^/o/[^/]+/reports/[^/]+\\.csv$': 'http://localhost:8080',
+      '^/o/[^/]+/vehicles/import-template\\.csv$': 'http://localhost:8080'
     }
   },
   build: {

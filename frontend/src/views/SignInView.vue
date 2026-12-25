@@ -24,18 +24,18 @@ async function onSubmit() {
       await apiFetch('/api/v1/request-password-reset', {
         method: 'POST', body: JSON.stringify({ email: email.value })
       });
-      message.value = 'Password reset instructions sent.';
+      message.value = '密码重置邮件已发送。';
     } else if (props.mode === 'reset') {
       await apiFetch('/api/v1/reset-password', {
         method: 'POST', body: JSON.stringify({ token: route.params.token, password: newPassword.value })
       });
-      message.value = 'Password reset successful. Please log in.';
+      message.value = '密码重置成功，请登录。';
     } else {
       await auth.login({ email: email.value, password: password.value });
       router.push(auth.currentOrg ? `/o/${auth.currentOrg.public_id}` : '/orgs');
     }
   } catch (e: any) {
-    error.value = e.message || 'Unable to sign in.';
+    error.value = e.message || '登录失败。';
   } finally {
     busy.value = false;
   }
@@ -46,31 +46,31 @@ async function onSubmit() {
   <div class="auth-page">
     <div class="card auth-card">
       <img src="/logo_light.svg" alt="FleetMS" style="height:34px;margin-bottom:16px" />
-      <h1>{{ mode === 'forgot' ? 'Forgot password' : mode === 'reset' ? 'Reset password' : 'Sign in' }}</h1>
-      <p class="subtitle">Fleet maintenance &amp; management</p>
+      <h1>{{ mode === 'forgot' ? '忘记密码' : mode === 'reset' ? '重置密码' : '登录' }}</h1>
+      <p class="subtitle">车队维护与管理系统</p>
       <div v-if="error" class="alert alert-error">{{ error }}</div>
       <div v-if="message" class="alert alert-success">{{ message }}</div>
 
       <form @submit.prevent="onSubmit">
         <div v-if="mode !== 'reset'" class="field">
-          <label>Email</label>
+          <label>邮箱</label>
           <input v-model="email" type="email" required autocomplete="email" placeholder="manager@kabwehaulage.example" />
         </div>
         <div v-if="mode === 'reset'" class="field">
-          <label>New password</label>
+          <label>新密码</label>
           <input v-model="newPassword" type="password" required minlength="8" />
         </div>
         <div v-else-if="mode !== 'forgot'" class="field">
-          <label>Password</label>
+          <label>密码</label>
           <input v-model="password" type="password" required autocomplete="current-password" />
         </div>
         <button class="btn btn-primary" style="width:100%" :disabled="busy">
-          {{ busy ? 'Please wait...' : mode === 'forgot' ? 'Send reset link' : mode === 'reset' ? 'Set password' : 'Sign in' }}
+          {{ busy ? '请稍候...' : mode === 'forgot' ? '发送重置链接' : mode === 'reset' ? '设置密码' : '登录' }}
         </button>
       </form>
       <div class="auth-footer">
-        <router-link to="/forgot-password">Forgot password?</router-link>
-        <router-link to="/register">Create an account</router-link>
+        <router-link to="/forgot-password">忘记密码？</router-link>
+        <router-link to="/register">创建账号</router-link>
       </div>
     </div>
   </div>

@@ -27,9 +27,9 @@ public class TenantFilter extends OncePerRequestFilter {
         String header = request.getHeader("x-organization");
         if (header != null && !header.isBlank() && TenantContext.orgId() == null) {
             var org = organizations.findByPublicIdOrId(header)
-                    .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Unknown organization."));
+                    .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "未知组织。"));
             if (!"active".equalsIgnoreCase(org.getStatus())) {
-                throw new ApiException(HttpStatus.FORBIDDEN, "Organization is suspended.");
+                throw new ApiException(HttpStatus.FORBIDDEN, "组织已停用。");
             }
             TenantContext.setOrg(org.getId(), org.getPublicId());
         }

@@ -48,10 +48,10 @@ public class MembersController {
         String orgId = requireOrg();
         String email = body.get("email") == null ? null : String.valueOf(body.get("email"));
         if (email == null || email.isBlank()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Email is required.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "邮箱不能为空。");
         }
         var user = users.findByEmail(email)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No user found for this email."));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "未找到该邮箱对应的用户。"));
         UserOrganization membership = new UserOrganization();
         membership.setId(UUID.randomUUID().toString());
         membership.setUserId(user.getId());
@@ -92,7 +92,7 @@ public class MembersController {
         String orgId = requireOrg();
         UserOrganization membership = memberships.selectById(id);
         if (membership == null || !orgId.equals(membership.getOrganizationId())) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Membership not found.");
+            throw new ApiException(HttpStatus.NOT_FOUND, "未找到该成员关系。");
         }
         return membership;
     }
@@ -110,7 +110,7 @@ public class MembersController {
 
     private String requireOrg() {
         String orgId = TenantContext.orgId();
-        if (orgId == null) throw new ApiException(HttpStatus.FORBIDDEN, "x-organization header is required.");
+        if (orgId == null) throw new ApiException(HttpStatus.FORBIDDEN, "缺少 x-organization 请求头。");
         return orgId;
     }
 }

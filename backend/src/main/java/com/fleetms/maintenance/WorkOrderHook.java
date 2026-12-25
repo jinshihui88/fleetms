@@ -27,7 +27,7 @@ public class WorkOrderHook implements ResourceHook {
             Long next = mapper.nextWorkOrderNumber(TenantContext.orgId());
             attributes.put("work_order_number", next == null ? 1L : next);
         }
-        if (attributes.get("status") == null) attributes.put("status", "Open");
+        if (attributes.get("status") == null) attributes.put("status", "待处理");
         if (attributes.get("issued_at") == null) {
             attributes.put("issued_at", LocalDateTime.now(ZoneOffset.UTC));
         }
@@ -35,7 +35,7 @@ public class WorkOrderHook implements ResourceHook {
 
     @Override
     public void afterUpdate(String id, Map<String, Object> changes) {
-        if (!"Completed".equalsIgnoreCase(String.valueOf(changes.get("status")))) return;
+        if (!"已完成".equals(String.valueOf(changes.get("status")))) return;
         String orgId = TenantContext.orgId();
         if (changes.get("completed_at") == null) {
             mapper.markCompleted(id, orgId, LocalDateTime.now(ZoneOffset.UTC));

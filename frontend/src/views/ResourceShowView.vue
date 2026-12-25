@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { deleteResource, getResource, listResources, updateResource } from '../api/client';
+import { ensureLookups, lookupName } from '../api/lookups';
 import { RESOURCES } from '../api/resources';
 import AppShell from '../components/AppShell.vue';
 import DataTable from '../components/DataTable.vue';
@@ -16,6 +17,19 @@ const record = ref<Record<string, any>>({});
 const error = ref('');
 const related = ref<Record<string, Record<string, any>[]>>({});
 const activeTab = ref('details');
+const tick = ref(0);
+
+function displayField(key: string, value: any): string {
+  void tick.value;
+  if (value === null || value === undefined || value === '') return '—';
+  const name = lookupName(key, value);
+  if (name) return name;
+  if (key.endsWith('_id') && /^[0-9a-f]{8}-/i.test(String(value))) return '未关联';
+  if (typeof value === 'boolean') return value ? '是' : '否';
+  if (typeof value === 'number') return Number.isInteger(value) ? String(value) : value.toFixed(2);
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value)) return value.slice(0, 16).replace('T', ' ');
+  return String(value);
+}
 
 const RELATED: Record<string, string[]> = {
   vehicle: ['work-order', 'issue', 'fuel-entry', 'vehicle-renewal', 'vehicle-assignment'],
@@ -26,6 +40,8 @@ const RELATED: Record<string, string[]> = {
 onMounted(async () => {
   try {
     record.value = await getResource(cfg.value.type, id.value);
+    await ensureLookups(cfg.value.fields.map(f => f.key));
+    tick.value++;
     for (const type of RELATED[cfg.value.type] || []) {
       const res = await listResources(type, { 'filter[vehicle_id]': id.value, 'page[size]': 50 });
       related.value[type] = res.rows;
@@ -38,7 +54,7 @@ async function setStatus(status: string) {
   catch (e: any) { error.value = e.message; }
 }
 async function remove() {
-  if (!confirm('Delete this record?')) return;
+  if (!confirm('确定删除这条记录吗？')) return;
   try {
     await deleteResource(cfg.value.type, id.value);
     router.push(`/o/${orgId.value}/${cfg.value.path}`);
@@ -54,28 +70,28 @@ async function remove() {
         <p>{{ cfg.title }} · {{ id }}</p>
       </div>
       <div style="display:flex;gap:8px">
-        <router-link :to="`/o/${orgId}/${cfg.path}`" class="btn btn-ghost">Back</router-link>
-        <router-link :to="`/o/${orgId}/${cfg.path}/${id}/edit`" class="btn btn-primary">Edit</router-link>
-        <button class="btn btn-danger" @click="remove">Delete</button>
+        <router-link :to="`/o/${orgId}/${cfg.path}`" class="btn btn-ghost">返回</router-link>
+        <router-link :to="`/o/${orgId}/${cfg.path}/${id}/edit`" class="btn btn-primary">编辑</router-link>
+        <button class="btn btn-danger" @click="remove">删除</button>
       </div>
     </div>
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div class="tabs">
-      <button class="tab" :class="{ active: activeTab === 'details' }" @click="activeTab = 'details'">Details</button>
+      <button class="tab" :class="{ active: activeTab === 'details' }" @click="activeTab = 'details'">详情</button>
       <button v-for="type in (RELATED[cfg.type] || [])" :key="type" class="tab"
               :class="{ active: activeTab === type }" @click="activeTab = type">
-        {{ RESOURCES[type]?.title || type }} ({{ related[type]?.length || 0 }})
+        {{ RESOURCES[type]?.title || type }}（{{ related[type]?.length || 0 }}）
       </button>
     </div>
     <div v-if="activeTab === 'details'" class="card">
       <div v-if="record.status" style="margin-bottom:14px;display:flex;gap:8px;align-items:center">
-        <span>Status:</span><span class="badge badge-brand">{{ record.status }}</span>
-        <button v-if="cfg.type === 'work-order' && record.status !== 'Completed'" class="btn btn-sm btn-primary" @click="setStatus('Completed')">Complete</button>
-        <button v-if="cfg.type === 'issue' && record.status !== 'Resolved'" class="btn btn-sm btn-primary" @click="setStatus('Resolved')">Resolve</button>
+        <span>状态：</span><span class="badge badge-brand">{{ record.status }}</span>
+        <button v-if="cfg.type === 'work-order' && record.status !== '已完成'" class="btn btn-sm btn-primary" @click="setStatus('已完成')">标记完工</button>
+        <button v-if="cfg.type === 'issue' && record.status !== '已解决'" class="btn btn-sm btn-primary" @click="setStatus('已解决')">标记解决</button>
       </div>
       <div class="list-row" v-for="field in cfg.fields" :key="field.key">
         <span class="list-sub" style="min-width:180px">{{ field.label }}</span>
-        <span>{{ record[field.key] === null || record[field.key] === undefined || record[field.key] === '' ? '—' : String(record[field.key]) }}</span>
+        <span>{{ displayField(field.key, record[field.key]) }}</span>
       </div>
     </div>
     <div v-else class="card">

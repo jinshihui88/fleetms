@@ -98,36 +98,36 @@ public class JsonApiController {
     @PostMapping("/work-orders/{id}/start")
     public Map<String, Object> startWorkOrder(@PathVariable String id) {
         return records.update("work-order", id,
-                Map.of("status", "In Progress", "started_at", java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)), Map.of());
+                Map.of("status", "处理中", "started_at", java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)), Map.of());
     }
 
     @PostMapping("/work-orders/{id}/complete")
     public Map<String, Object> completeWorkOrder(@PathVariable String id) {
-        return records.update("work-order", id, Map.of("status", "Completed"), Map.of());
+        return records.update("work-order", id, Map.of("status", "已完成"), Map.of());
     }
 
     @PostMapping("/work-orders/{id}/reopen")
     public Map<String, Object> reopenWorkOrder(@PathVariable String id) {
         java.util.Map<String, Object> changes = new java.util.LinkedHashMap<>();
-        changes.put("status", "Open");
+        changes.put("status", "待处理");
         changes.put("completed_at", null);
         return records.update("work-order", id, changes, Map.of());
     }
 
     @PostMapping("/issues/{id}/resolve")
     public Map<String, Object> resolveIssue(@PathVariable String id) {
-        return records.update("issue", id, Map.of("status", "Resolved"), Map.of());
+        return records.update("issue", id, Map.of("status", "已解决"), Map.of());
     }
 
     @PostMapping("/issues/{id}/close")
     public Map<String, Object> closeIssue(@PathVariable String id) {
-        return records.update("issue", id, Map.of("status", "Closed"), Map.of());
+        return records.update("issue", id, Map.of("status", "已关闭"), Map.of());
     }
 
     @PostMapping("/issues/{id}/reopen")
     public Map<String, Object> reopenIssue(@PathVariable String id) {
         java.util.Map<String, Object> changes = new java.util.LinkedHashMap<>();
-        changes.put("status", "Open");
+        changes.put("status", "待处理");
         changes.put("resolved_at", null);
         changes.put("closed_at", null);
         return records.update("issue", id, changes, Map.of());
@@ -163,7 +163,7 @@ public class JsonApiController {
     public Map<String, Object> adjustStock(@PathVariable String id,
                                            @RequestBody Map<String, Object> body) {
         Object delta = body.get("quantity") != null ? body.get("quantity") : body.get("delta");
-        if (delta == null) throw new ApiException(HttpStatus.BAD_REQUEST, "quantity is required.");
+        if (delta == null) throw new ApiException(HttpStatus.BAD_REQUEST, "数量不能为空。");
         actions.adjustStock(id, requireOrg(), new BigDecimal(String.valueOf(delta)));
         return records.get("part-stock", id);
     }
@@ -176,18 +176,18 @@ public class JsonApiController {
     @SuppressWarnings("unchecked")
     private Map<String, Object> dataNode(Map<String, Object> body, String expectedType) {
         if (!(body.get("data") instanceof Map<?, ?> data)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "JSON:API document must contain a 'data' object.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "JSON:API 请求体必须包含 data 对象。");
         }
         Object type = data.get("type");
         if (type != null && !expectedType.equals(type)) {
-            throw new ApiException(HttpStatus.CONFLICT, "Resource type mismatch: " + type);
+            throw new ApiException(HttpStatus.CONFLICT, "资源类型不匹配：" + type);
         }
         return (Map<String, Object>) data;
     }
 
     private String requireOrg() {
         String org = TenantContext.orgId();
-        if (org == null) throw new ApiException(HttpStatus.FORBIDDEN, "x-organization header is required.");
+        if (org == null) throw new ApiException(HttpStatus.FORBIDDEN, "缺少 x-organization 请求头。");
         return org;
     }
 }

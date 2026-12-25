@@ -57,9 +57,9 @@ public class AuthService {
 
     public Map<String, Object> signIn(String email, String password) {
         User user = users.findByEmail(email)
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password."));
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "邮箱或密码错误。"));
         if (user.getHashedPassword() == null || !encoder.matches(password, user.getHashedPassword())) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "邮箱或密码错误。");
         }
         List<Map<String, Object>> orgs = organizationsFor(user);
         String firstOrg = orgs.isEmpty() ? null : String.valueOf(orgs.get(0).get("public_id"));
@@ -74,10 +74,10 @@ public class AuthService {
     @Transactional
     public Map<String, Object> register(String email, String password, String name) {
         if (email == null || email.isBlank() || password == null || password.length() < 8) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "A valid email and password (8+ chars) are required.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "请输入有效邮箱及不少于 8 位的密码。");
         }
         if (users.existsByEmail(email)) {
-            throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists.");
+            throw new ApiException(HttpStatus.CONFLICT, "该邮箱已注册。");
         }
         User user = new User();
         user.setId(UUID.randomUUID().toString());
@@ -87,7 +87,7 @@ public class AuthService {
         user.setConfirmedAt(LocalDateTime.now());
         user.setSuperAdmin(false);
         users.insert(user);
-        return Map.of("message", "Registration successful. Please log in.");
+        return Map.of("message", "注册成功，请登录。");
     }
 
     @Transactional
@@ -104,27 +104,27 @@ public class AuthService {
             tokens.insert(token);
         }
         // Always return the same message to avoid account enumeration.
-        return Map.of("message", "Password reset instructions sent.");
+        return Map.of("message", "密码重置邮件已发送。");
     }
 
     @Transactional
     public Map<String, Object> resetPassword(String resetToken, String password) {
         if (resetToken == null || password == null || password.length() < 8) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid token or password.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "令牌或密码无效。");
         }
         Token token = tokens.findByJtiAndPurpose(resetToken, "password_reset")
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired token."));
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "令牌无效或已过期。"));
         if (token.getExpiresAt() == null || token.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired token.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "令牌无效或已过期。");
         }
         User user = users.selectById(token.getSubject());
         if (user == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired token.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "令牌无效或已过期。");
         }
         user.setHashedPassword(encoder.encode(password));
         users.updateById(user);
         tokens.deleteById(token.getId());
-        return Map.of("message", "Password reset successful. Please log in.");
+        return Map.of("message", "密码重置成功，请登录。");
     }
 
     public List<Map<String, Object>> organizationsFor(User user) {
@@ -158,15 +158,15 @@ public class AuthService {
     @Transactional
     public Map<String, Object> createOrganization(String name) {
         if (name == null || name.isBlank()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Organization name is required.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "组织名称不能为空。");
         }
         String userId = TenantContext.userId();
         if (userId == null) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication required.");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "请先登录。");
         }
         User user = users.selectById(userId);
         if (user == null) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication required.");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "请先登录。");
         }
         Organization org = new Organization();
         org.setId(UUID.randomUUID().toString());
@@ -197,9 +197,9 @@ public class AuthService {
 
     public Map<String, Object> currentUser() {
         String userId = TenantContext.userId();
-        if (userId == null) throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication required.");
+        if (userId == null) throw new ApiException(HttpStatus.UNAUTHORIZED, "请先登录。");
         User user = users.selectById(userId);
-        if (user == null) throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication required.");
+        if (user == null) throw new ApiException(HttpStatus.UNAUTHORIZED, "请先登录。");
         return Map.of("id", user.getId(), "email", user.getEmail(),
                 "username", user.getUsername() == null ? "" : user.getUsername(),
                 "is_super_admin", Boolean.TRUE.equals(user.getSuperAdmin()),

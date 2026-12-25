@@ -35,15 +35,28 @@ public class ReportService {
             case "cost-of-ownership" -> mapper.costOfOwnership(org);
             case "fuel" -> mapper.fuel(org);
             case "roster" -> mapper.roster(org);
-            default -> throw new ApiException(HttpStatus.NOT_FOUND, "Unknown report: " + kind);
+            default -> throw new ApiException(HttpStatus.NOT_FOUND, "未知报表：" + kind);
         };
     }
 
+    private static final Map<String, String> CSV_HEADERS = Map.ofEntries(
+            Map.entry("work_order_number", "工单编号"), Map.entry("status", "状态"),
+            Map.entry("repair_category", "维修类别"), Map.entry("mileage", "里程"),
+            Map.entry("issued_at", "派单时间"), Map.entry("completed_at", "完工时间"),
+            Map.entry("vehicle_name", "车辆名称"), Map.entry("license_plate", "车牌号"),
+            Map.entry("id", "编号"), Map.entry("name", "名称"), Map.entry("purchase_price", "购置价格"),
+            Map.entry("fuel_cost", "燃油费用"), Map.entry("expense_cost", "其他费用"),
+            Map.entry("refueled_at", "加油时间"), Map.entry("odometer", "里程表读数"),
+            Map.entry("quantity", "数量"), Map.entry("cost", "费用"), Map.entry("fuel_type", "燃油类型"),
+            Map.entry("location", "地点"), Map.entry("first_name", "姓"), Map.entry("last_name", "名"),
+            Map.entry("start_datetime", "开始时间"), Map.entry("end_datetime", "结束时间")
+    );
+
     public String csv(String kind) {
         List<Map<String, Object>> rows = rows(kind);
-        List<String> headers = rows.isEmpty() ? List.of("no_data") : new ArrayList<>(rows.get(0).keySet());
+        List<String> headers = rows.isEmpty() ? List.of("无数据") : new ArrayList<>(rows.get(0).keySet());
         StringWriter out = new StringWriter();
-        writeRow(out, headers);
+        writeRow(out, headers.stream().map(h -> CSV_HEADERS.getOrDefault(h, h)).toList());
         for (Map<String, Object> row : rows) {
             List<String> values = headers.stream().map(h -> stringValue(row.get(h))).toList();
             writeRow(out, values);
@@ -53,7 +66,7 @@ public class ReportService {
 
     public String vehicleImportTemplate() {
         return "name,license_plate,vin,chassis_number,model_code,category,type,status,year,mileage,notes\n"
-                + "Truck 01,ABC-1234,,\"\",,Truck,Heavy,Active,2022,45000,\n";
+                + "货车01,ABC-1234,,\"\",,货车,重型,在用,2022,45000,\n";
     }
 
     /** Bulk-imports vehicles from the same CSV template used by VehicleLive.Import. */
@@ -64,7 +77,7 @@ public class ReportService {
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
             String headerLine = reader.readLine();
-            if (headerLine == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Empty CSV file.");
+            if (headerLine == null) throw new ApiException(HttpStatus.BAD_REQUEST, "CSV 文件为空。");
             List<String> headers = parseCsvLine(headerLine);
             String line;
             int rowNo = 1;
@@ -77,19 +90,19 @@ public class ReportService {
                     record.put(headers.get(i).trim().toLowerCase(), values.get(i).trim());
                 }
                 if (!record.containsKey("name") || record.get("name").isBlank()) {
-                    errors.add("Row " + rowNo + ": name is required");
+                    errors.add("第 " + rowNo + " 行：车辆名称不能为空");
                     continue;
                 }
                 mapper.insertVehicle(UUID.randomUUID().toString(), org, record.get("name"),
                         record.get("license_plate"), record.get("vin"), record.get("chassis_number"),
                         record.get("model_code"), record.get("category"), record.get("type"),
-                        record.getOrDefault("status", "Active"), parseLong(record.get("year")),
+                        record.getOrDefault("status", "在用"), parseLong(record.get("year")),
                         parseDecimal(record.get("mileage")), record.get("notes"),
                         LocalDateTime.now(ZoneOffset.UTC));
                 created++;
             }
         } catch (IOException ex) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Unable to read CSV file.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "无法读取 CSV 文件。");
         }
         return Map.of("created", created, "errors", errors);
     }
@@ -141,7 +154,7 @@ public class ReportService {
 
     private String requireOrg() {
         String org = TenantContext.orgId();
-        if (org == null) throw new ApiException(HttpStatus.FORBIDDEN, "Organization context is required.");
+        if (org == null) throw new ApiException(HttpStatus.FORBIDDEN, "缺少组织上下文。");
         return org;
     }
 }

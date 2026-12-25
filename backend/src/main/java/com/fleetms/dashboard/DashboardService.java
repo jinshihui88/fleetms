@@ -101,7 +101,7 @@ public class DashboardService {
             opened.add(openedByMonth.getOrDefault(month, 0L));
         }
         charts.put("issues_trend", Map.of("kind", "line", "categories", categories,
-                "series", List.of(Map.of("name", "Opened", "data", opened, "color", 1))));
+                "series", List.of(Map.of("name", "新增故障", "data", opened, "color", 1))));
         charts.put("open_issues_by_priority", Map.of("kind", "bar",
                 "series", mapper.openIssuesByPriority(org)));
         charts.put("fleet_status", mapper.fleetStatus(org));
@@ -114,7 +114,7 @@ public class DashboardService {
 
     private String requireOrg() {
         String orgId = TenantContext.orgId();
-        if (orgId == null) throw new ApiException(HttpStatus.FORBIDDEN, "x-organization header is required.");
+        if (orgId == null) throw new ApiException(HttpStatus.FORBIDDEN, "缺少 x-organization 请求头。");
         return orgId;
     }
 }

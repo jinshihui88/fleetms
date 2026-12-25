@@ -41,7 +41,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> {
                     res.setStatus(401);
                     res.setContentType("application/json");
-                    res.getWriter().write("{\"errors\":[{\"status\":\"401\",\"code\":\"UNAUTHORIZED\",\"detail\":\"Authentication required.\"}]}");
+                    res.getWriter().write("{\"errors\":[{\"status\":\"401\",\"code\":\"UNAUTHORIZED\",\"detail\":\"请先登录。\"}]}");
                 }));
         return http.build();
     }

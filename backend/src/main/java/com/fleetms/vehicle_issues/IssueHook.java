@@ -24,16 +24,16 @@ public class IssueHook implements ResourceHook {
             Long next = mapper.nextIssueNumber(TenantContext.orgId());
             attributes.put("issue_number", next == null ? 1L : next);
         }
-        attributes.putIfAbsent("status", "Open");
+        attributes.putIfAbsent("status", "待处理");
         attributes.putIfAbsent("reported_at", LocalDateTime.now(ZoneOffset.UTC));
     }
 
     @Override
     public void afterUpdate(String id, Map<String, Object> changes) {
         String status = changes.get("status") == null ? "" : changes.get("status").toString();
-        if ("Resolved".equalsIgnoreCase(status)) {
+        if ("已解决".equals(status)) {
             mapper.markResolved(id, TenantContext.orgId(), LocalDateTime.now(ZoneOffset.UTC));
-        } else if ("Closed".equalsIgnoreCase(status)) {
+        } else if ("已关闭".equals(status)) {
             mapper.markClosed(id, TenantContext.orgId(), LocalDateTime.now(ZoneOffset.UTC));
         }
     }

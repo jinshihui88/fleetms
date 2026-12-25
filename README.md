@@ -1,6 +1,6 @@
 # FleetMS
 
-车队维护与管理系统（车辆、维保工单、检查、故障、库存、油耗、费用、报表与多组织权限）。后端为 **Java Spring Boot + MySQL + Redis + MyBatis-Plus**，前端为 **Vue 3 + TypeScript/JavaScript + CSS**；原 Elixir/Phoenix + Ash + Svelte 实现已从仓库删除。
+车队维护与管理系统（车辆、维保工单、检查、故障、库存、油耗、费用、报表与多组织权限）。后端为 **Java Spring Boot + MySQL + Redis + MyBatis-Plus**，前端为 **Vue 3 + TypeScript/JavaScript + CSS**
 
 ## 1、技术栈及版本
 
@@ -9,7 +9,7 @@
 | 后端 | Java / Spring Boot | Java 21 / Spring Boot 3.4.5 |
 | 持久化 | MyBatis-Plus（BaseMapper / LambdaQueryWrapper / XML Mapper / Provider Mapper）+ Flyway | MyBatis-Plus 3.5.12 / MyBatis 3.5.19 / Flyway 10.20 |
 | 数据库 | MySQL | 8.0 |
-| 缓存 | Spring Data Redis | Redis 7（本机验证 6.2.6.4） |
+| 缓存 | Spring Data Redis | Redis 6.2.6.4 |
 | 安全 | Spring Security + BCrypt(12) + JJWT | jjwt 0.12.6 |
 | 接口文档 | springdoc-openapi | 2.8.6 |
 | 前端 | Vue 3 + TypeScript + Vite + Pinia + Vue Router + ECharts | Vue 3.5 / Vite 6.4 |

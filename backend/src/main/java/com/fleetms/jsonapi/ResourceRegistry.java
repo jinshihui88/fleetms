@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Component;
 public class ResourceRegistry {
     private final Map<String, ResourceDefinition> byType = new LinkedHashMap<>();
     private final Map<String, ResourceDefinition> byPath = new LinkedHashMap<>();
-    private final Map<String, Set<String>> columnsByTable = new HashMap<>();
+    private final Map<String, Set<String>> columnsByTable = new ConcurrentHashMap<>();
     private final SchemaMapper schemaMapper;
 
     public ResourceRegistry(SchemaMapper schemaMapper, ObjectMapper objectMapper) {
@@ -41,7 +42,7 @@ public class ResourceRegistry {
     public ResourceDefinition get(String type) {
         ResourceDefinition def = byType.get(type);
         if (def == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Unknown resource type: " + type);
+            throw new ApiException(HttpStatus.NOT_FOUND, "未知资源类型：" + type);
         }
         return def;
     }

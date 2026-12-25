@@ -50,7 +50,7 @@ public class DynamicRecordService {
             if (key.startsWith("filter[") && key.endsWith("]")) {
                 String column = key.substring(7, key.length() - 1).toLowerCase();
                 if (!columns.contains(column)) {
-                    throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown filter field: " + column);
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "未知的筛选字段：" + column);
                 }
                 if (value.contains(",")) {
                     where.in(column, List.of(value.split(",")));
@@ -133,7 +133,7 @@ public class DynamicRecordService {
         Map<String, Object> row = mapper.selectOne(
                 "SELECT * FROM `" + def.table() + "` WHERE " + where.sql + " LIMIT 1", where.params);
         if (row == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Resource not found: " + type + "/" + id);
+            throw new ApiException(HttpStatus.NOT_FOUND, "未找到资源：" + type + "/" + id);
         }
         return JsonApi.single(def.type(), id, attributes(def, row), relationships(def, row));
     }
@@ -193,7 +193,7 @@ public class DynamicRecordService {
             if (def.orgScoped()) where.eq("organization_id", requireOrg());
             int updated = mapper.update(def.table(), values, where.text(), where.params);
             if (updated == 0) {
-                throw new ApiException(HttpStatus.NOT_FOUND, "Resource not found: " + type + "/" + id);
+                throw new ApiException(HttpStatus.NOT_FOUND, "未找到资源：" + type + "/" + id);
             }
         }
         hooksFor(type).forEach(hook -> hook.afterUpdate(id, values));
@@ -216,7 +216,7 @@ public class DynamicRecordService {
             changed = mapper.delete(def.table(), where.text(), where.params);
         }
         if (changed == 0) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Resource not found: " + type + "/" + id);
+            throw new ApiException(HttpStatus.NOT_FOUND, "未找到资源：" + type + "/" + id);
         }
     }
 
@@ -224,7 +224,7 @@ public class DynamicRecordService {
     public Map<String, Object> restore(String type, String id) {
         ResourceDefinition def = registry.get(type);
         if (!def.softDelete() || !registry.columns(def).contains("archived_at")) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Resource does not support restore.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "该资源不支持恢复操作。");
         }
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("archived_at", null);
@@ -233,7 +233,7 @@ public class DynamicRecordService {
         where.eq("organization_id", requireOrg());
         int changed = mapper.update(def.table(), values, where.text(), where.params);
         if (changed == 0) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Resource not found: " + type + "/" + id);
+            throw new ApiException(HttpStatus.NOT_FOUND, "未找到资源：" + type + "/" + id);
         }
         return get(type, id);
     }
@@ -250,7 +250,7 @@ public class DynamicRecordService {
     private void validateColumns(Map<String, Object> values, Set<String> columns) {
         for (String key : values.keySet()) {
             if (!columns.contains(key) && !key.equals("id")) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown attribute: " + key);
+                throw new ApiException(HttpStatus.BAD_REQUEST, "未知字段：" + key);
             }
         }
     }
@@ -258,7 +258,7 @@ public class DynamicRecordService {
     private String requireOrg() {
         String orgId = TenantContext.orgId();
         if (orgId == null) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "The x-organization header is required.");
+            throw new ApiException(HttpStatus.FORBIDDEN, "缺少 x-organization 请求头。");
         }
         return orgId;
     }

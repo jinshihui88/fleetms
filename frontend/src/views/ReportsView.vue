@@ -8,10 +8,10 @@ import DataTable from '../components/DataTable.vue';
 const route = useRoute();
 const orgId = computed(() => String(route.params.orgId || ''));
 const kinds = [
-  { key: 'maintenance', label: 'Maintenance' },
-  { key: 'cost-of-ownership', label: 'Cost of Ownership' },
-  { key: 'fuel', label: 'Fuel' },
-  { key: 'roster', label: 'Driver Roster' }
+  { key: 'maintenance', label: '维修保养' },
+  { key: 'cost-of-ownership', label: '持有成本' },
+  { key: 'fuel', label: '燃油费用' },
+  { key: 'roster', label: '司机花名册' }
 ];
 const active = ref(kinds.some(k => k.key === route.params.kind) ? String(route.params.kind) : 'maintenance');
 const rows = ref<Record<string, any>[]>([]);
@@ -32,8 +32,8 @@ watch(active, load);
 <template>
   <AppShell>
     <div class="page-head">
-      <div><h1>Reports</h1><p>Operational and financial reports across your fleet</p></div>
-      <a class="btn btn-primary" :href="`/o/${orgId}/reports/${active}.csv`" download>Download CSV</a>
+      <div><h1>报表</h1><p>车队运营与费用统计报表</p></div>
+      <a class="btn btn-primary" :href="`/o/${orgId}/reports/${active}.csv`" download>下载 CSV</a>
     </div>
     <div class="tabs">
       <button v-for="k in kinds" :key="k.key" class="tab" :class="{ active: active === k.key }" @click="active = k.key">{{ k.label }}</button>

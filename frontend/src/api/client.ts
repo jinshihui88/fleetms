@@ -47,7 +47,7 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
   const body = contentType.includes('json') ? await res.json() : await res.text();
   if (!res.ok) {
     const err = body?.errors?.[0];
-    throw new ApiError(res.status, err?.code || 'HTTP_ERROR', err?.detail || `Request failed (${res.status})`);
+    throw new ApiError(res.status, err?.code || 'HTTP_ERROR', err?.detail || `请求失败（${res.status}）`);
   }
   return body as T;
 }
@@ -56,7 +56,9 @@ export function flatten(record: JsonApiResource): Record<string, any> {
   const row: Record<string, any> = { id: record.id, ...record.attributes };
   if (record.relationships) {
     for (const [name, rel] of Object.entries(record.relationships)) {
-      row[name] = rel?.data?.id ?? null;
+      const refId = rel?.data?.id ?? null;
+      row[name] = refId;
+      if (!name.endsWith('_id')) row[`${name}_id`] = refId;
     }
   }
   return row;

@@ -23,19 +23,19 @@ public class StorageService {
     }
 
     public Map<String, Object> store(MultipartFile file) {
-        if (file.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "Empty upload.");
+        if (file.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "上传文件为空。");
         String org = TenantContext.orgId();
-        if (org == null) throw new ApiException(HttpStatus.FORBIDDEN, "Organization context is required.");
+        if (org == null) throw new ApiException(HttpStatus.FORBIDDEN, "缺少组织上下文。");
         String safeName = Path.of(file.getOriginalFilename() == null ? "file" : file.getOriginalFilename())
                 .getFileName().toString().replaceAll("[^a-zA-Z0-9._-]", "_");
         String key = org + "/" + UUID.randomUUID() + "_" + safeName;
         try {
             Path target = root.resolve(key).normalize();
-            if (!target.startsWith(root)) throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid file path.");
+            if (!target.startsWith(root)) throw new ApiException(HttpStatus.BAD_REQUEST, "文件路径无效。");
             Files.createDirectories(target.getParent());
             file.transferTo(target);
         } catch (IOException ex) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store upload.");
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "保存上传文件失败。");
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("key", key);
@@ -48,12 +48,12 @@ public class StorageService {
 
     public void delete(String key) {
         String org = TenantContext.orgId();
-        if (org == null) throw new ApiException(HttpStatus.FORBIDDEN, "Organization context is required.");
-        if (!key.startsWith(org + "/")) throw new ApiException(HttpStatus.FORBIDDEN, "Invalid storage key.");
+        if (org == null) throw new ApiException(HttpStatus.FORBIDDEN, "缺少组织上下文。");
+        if (!key.startsWith(org + "/")) throw new ApiException(HttpStatus.FORBIDDEN, "存储键无效。");
         try {
             Files.deleteIfExists(root.resolve(key).normalize());
         } catch (IOException ex) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to delete upload.");
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "删除上传文件失败。");
         }
     }
 }

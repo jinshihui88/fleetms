@@ -20,7 +20,7 @@ public class InspectionHook implements ResourceHook {
 
     @Override
     public void beforeCreate(Map<String, Object> attributes) {
-        attributes.putIfAbsent("status", "Submitted");
+        attributes.putIfAbsent("status", "已提交");
         attributes.putIfAbsent("submitted_at", LocalDateTime.now(ZoneOffset.UTC));
     }
 

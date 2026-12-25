@@ -37,7 +37,7 @@ function onInput(key: string, e: Event) {
         :value="form[field.key] ?? ''"
         @change="onInput(field.key, $event)"
       >
-        <option value="">— Select —</option>
+        <option value="">— 请选择 —</option>
         <option v-for="opt in field.options" :key="opt" :value="opt">{{ opt }}</option>
       </select>
       <textarea

@@ -53,12 +53,12 @@ public class ReminderScheduler {
             int renewals = schedulerMapper.countDueRenewals(orgId, today.plusDays(30));
             if (reminders > 0) {
                 recipients.forEach(user -> notifications.notify(orgId, user, "due_digest",
-                        "Service reminders due", reminders + " scheduled service(s) coming due.",
+                        "保养提醒到期", reminders + " 项计划保养即将到期。",
                         "/o/" + orgId + "/service-reminders"));
             }
             if (renewals > 0) {
                 recipients.forEach(user -> notifications.notify(orgId, user, "renewal_digest",
-                        "Renewals due", renewals + " vehicle renewal(s) coming due.",
+                        "证件续期到期", renewals + " 项车辆证件即将到期。",
                         "/o/" + orgId + "/renewals"));
             }
         }

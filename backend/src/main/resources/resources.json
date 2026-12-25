@@ -411,6 +411,18 @@
         "public_id"
       ],
       "path": "organizations"
+    },
+    {
+      "type": "renewal-type",
+      "table": "renewal_types",
+      "orgScoped": true,
+      "softDelete": false,
+      "defaultSort": "name",
+      "search": [
+        "name",
+        "description"
+      ],
+      "path": "renewal-types"
     }
   ]
 }
