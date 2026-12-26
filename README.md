@@ -78,11 +78,11 @@ backend/                     Spring Boot 后端
     storage/                 本地附件存储与上传接口
     health/                  /health
   src/main/resources/
-    resources.json           28 个 JSON:API 资源类型 → 表名、路径、关系、搜索字段
+    resources.json           30 个 JSON:API 资源类型 → 表名、路径、关系、搜索字段
     mapper/*.xml             MyBatis XML 映射（仪表盘聚合、报表、钩子、通知、定时任务）
     db/migration/            V1__init_schema.sql（66 张表）、V2__seed.sql
 frontend/                    Vue 3 前端
-  src/api/                   client.ts（JSON:API 客户端）、resources.ts（28 个资源视图配置）
+  src/api/                   client.ts（JSON:API 客户端）、resources.ts（29 个资源视图配置）
   src/stores/auth.ts         Pinia 会话与组织/权限状态
   src/router/index.ts        完整保留 /o/:orgId/<feature> 路由结构
   src/components/            AppShell、DataTable、ResourceForm、ChartPanel
@@ -124,7 +124,7 @@ Redis 职责：仪表盘汇总缓存（60s）、用户组织权限缓存、API K
 |---|---|---|
 | `POST /api/v1/sign-in` | `AuthController.signIn` | 返回 `{token, token_type, user_id, organizations:[{id, public_id, name, owner, permissions}]}` 完全一致 |
 | `POST /api/v1/register`、`/request-password-reset`、`/reset-password` | `AuthController` | 报文与错误格式一致 |
-| `/api/v1/{复数资源路径}` GET/POST/PATCH/DELETE | `JsonApiController` + `DynamicRecordService` | JSON:API 1.0 `{data:{type,id,attributes,relationships}}`、`filter[...]`、`q`、`sort`、`page[number]`、`page[size]`、`include`；28 个资源类型与 Bruno 集合路径一致 |
+| `/api/v1/{复数资源路径}` GET/POST/PATCH/DELETE | `JsonApiController` + `DynamicRecordService` | JSON:API 1.0 `{data:{type,id,attributes,relationships}}`、`filter[...]`、`q`、`sort`、`page[number]`、`page[size]`、`include`；30 个资源类型与 Bruno 集合路径一致（前端为其中 29 个配置了视图，`renewal-type` 仅后端提供接口） |
 | 自定义动作（`/restore`、`/status`、`/complete`、`/start`、`/reopen`、`/resolve`、`/close`、`/read`、`/snooze`、`/reset`、`/mark-renewed`、`/adjust`、`/roles/{id}/permissions`） | `JsonApiController` | 路径与业务语义保留 |
 | `/api/v1/members`、`/api/v1/uploads` | `MembersController`、`UploadController` | 保持 JSON:API / 统一响应格式 |
 | `GET /api/v1/open_api`、`/api/v1/docs` | springdoc-openapi | 保留地址 |
@@ -145,11 +145,11 @@ Redis 职责：仪表盘汇总缓存（60s）、用户组织权限缓存、API K
 ## 7、验证结果
 
 - 后端：`mvn test` 通过（JWT 生成/解析、JSON:API 租户过滤、字段白名单与 Mapper 更新单测）；依赖树确认无 `spring-boot-starter-data-jpa` / `hibernate-core`，由 `mybatis-plus-spring-boot3-starter 3.5.12` 承接持久化。
-- 端到端（MyBatis-Plus 版）：本机 MySQL 8.0 + Redis 6.2.6.4 启动 Spring Boot 3.4.5，Flyway V1/V2 执行成功；29 个 JSON:API 资源路径、`/health`、`/api/v1/sign-in`、`/api/v1/members`、`/api/v1/dashboard`、`/api/v1/reports/*`、CSV 下载、车辆 CSV 批量导入均返回 200；POST/PATCH/DELETE、`/status`、`/start`、`/complete`、`/resolve`、`/restore` 等自定义动作通过；燃油写入同步车辆里程、工单完工写入完工时间与里程、故障解决写入解决时间等业务钩子实测生效；缺省 `x-organization` 返回 403、未认证 401、未知路径 404、错误方法 405。
+- 端到端（MyBatis-Plus 版）：本机 MySQL 8.0 + Redis 6.2.6.4 启动 Spring Boot 3.4.5，Flyway V1~V4 执行成功；JSON:API 资源路径、`/health`、`/api/v1/sign-in`、`/api/v1/members`、`/api/v1/dashboard`、`/api/v1/reports/*`、CSV 下载、车辆 CSV 批量导入均返回 200；POST/PATCH/DELETE、`/status`、`/start`、`/complete`、`/resolve`、`/restore` 等自定义动作通过；燃油写入同步车辆里程、工单完工写入完工时间与里程、故障解决写入解决时间等业务钩子实测生效；缺省 `x-organization` 返回 403、未认证 401、未知路径 404、错误方法 405。
 - 前端：`npm run build`（`vue-tsc --noEmit && vite build`）通过（前端未改动，继续调用 `/api/v1`）。
 
 ## 8、范围说明与生产化建议
 
-- 已迁移：28 个 JSON:API 资源类型、全部业务表结构、认证与成员管理、仪表盘与图表、4 类 CSV 报表与车辆 CSV 导入、通知与每日提醒、附件上传、功能开关、前端 28 个资源页面与所有原页面路由。
+- 已迁移：30 个 JSON:API 资源类型、全部业务表结构、认证与成员管理、仪表盘与图表、4 类 CSV 报表与车辆 CSV 导入、通知与每日提醒、附件上传、功能开关、前端 29 个资源视图与所有原页面路由。
 - 可选模块：`billing` 与 `platform_admin` 仅保留表结构与功能开关占位，商业支付回调（DPO/Lenco）与跨组织超管控制台未实现，与旧版默认关闭状态一致。
 - 生产化：替换 `JWT_SECRET`；`STORAGE_DIR` 指向持久卷或接入 S3；后端服务与前端静态资源分离部署；为 `V1__init_schema.sql` 补齐外键约束；通过 `bruno/` 集合做全量接口回归。
