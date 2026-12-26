@@ -9,7 +9,6 @@ const router = useRouter();
 const auth = useAuthStore();
 const sidebarOpen = ref(false);
 const collapsed = ref(localStorage.getItem('fleetms.sidebar.collapsed') === '1');
-const search = ref('');
 const orgId = computed(() => String(route.params.orgId || auth.currentOrg?.public_id || ''));
 
 function toggleTheme() {
@@ -23,10 +22,6 @@ function toggleSidebar() {
   }
   collapsed.value = !collapsed.value;
   localStorage.setItem('fleetms.sidebar.collapsed', collapsed.value ? '1' : '0');
-}
-function onSearch(e: Event) {
-  const q = (e.target as HTMLInputElement).value.trim();
-  if (q) router.push(`/o/${orgId.value}/vehicles?q=${encodeURIComponent(q)}`);
 }
 const GROUP_STATE_KEY = 'fleetms.nav.groups';
 function loadGroupState(): Record<string, boolean> {
@@ -86,10 +81,6 @@ function signOut() {
 <template>
   <div class="shell" :class="{ 'sidebar-collapsed': collapsed }">
     <aside class="sidebar" :class="{ open: sidebarOpen, collapsed }">
-      <div class="sidebar-brand" title="点击收起/展开菜单" @click="toggleSidebar">
-        <img src="/logo_light.svg" alt="FleetMS" />
-        <span>FleetMS</span>
-      </div>
       <div class="sidebar-org" v-if="auth.organizations.length">
         <label>组织</label>
         <select :value="auth.currentOrg?.public_id" @change="onOrgChange">
@@ -131,7 +122,6 @@ function signOut() {
       <header class="topbar">
         <div class="topbar-left">
           <button class="icon-btn" :title="collapsed ? '展开菜单' : '收起菜单'" @click="toggleSidebar">☰</button>
-          <input class="topbar-search" type="search" placeholder="搜索车辆..." :value="search" @change="onSearch" />
         </div>
         <div class="topbar-right">
           <router-link :to="`/o/${orgId}/notifications`" class="icon-btn" title="通知">🔔</router-link>
