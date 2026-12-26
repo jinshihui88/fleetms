@@ -2,7 +2,7 @@ package com.fleetms.jsonapi;
 
 import java.util.Map;
 
-/** Extension point for domain-specific side effects on generic JSON:API writes. */
+/** 资源写入钩子。 */
 public interface ResourceHook {
     String resourceType();
 

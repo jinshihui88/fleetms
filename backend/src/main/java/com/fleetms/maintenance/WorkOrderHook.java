@@ -9,7 +9,7 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/** Work order numbering and completion effects (vehicle mileage + part stock consumption). */
+/** 工单编号与完工联动。 */
 @Component
 public class WorkOrderHook implements ResourceHook {
     private final WorkOrderMapper mapper;
@@ -44,7 +44,7 @@ public class WorkOrderHook implements ResourceHook {
     }
 
     private void applyCompletionEffects(String workOrderId, String orgId) {
-        // Highest recorded odometer/hours on the work order becomes the vehicle's current reading.
+        // 用最大里程/工时更新车辆。
         for (Map<String, Object> reading : mapper.vehicleReadings(workOrderId, orgId)) {
             String vehicleId = String.valueOf(reading.get("vehicle_id"));
             BigDecimal mileage = toDecimal(reading.get("mileage"));
@@ -52,7 +52,7 @@ public class WorkOrderHook implements ResourceHook {
             if (mileage != null) mapper.raiseVehicleMileage(vehicleId, orgId, mileage);
             if (hours != null) mapper.raiseVehicleHours(vehicleId, orgId, hours);
         }
-        // Consume stock for parts recorded on this work order's service tasks.
+        // 扣减备件库存。
         for (Map<String, Object> usage : mapper.partUsage(workOrderId, orgId)) {
             String partId = String.valueOf(usage.get("part_id"));
             BigDecimal quantity = toDecimal(usage.get("quantity"));

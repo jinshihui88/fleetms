@@ -103,7 +103,7 @@ public class AuthService {
             token.setCreatedAt(LocalDateTime.now());
             tokens.insert(token);
         }
-        // Always return the same message to avoid account enumeration.
+        // 统一返回相同文案，避免账号枚举。
         return Map.of("message", "密码重置邮件已发送。");
     }
 

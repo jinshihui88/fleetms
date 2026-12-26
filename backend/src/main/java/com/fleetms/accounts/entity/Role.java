@@ -15,7 +15,7 @@ public class Role {
     private String name;
     @TableField("description")
     private String description;
-    // 属性名不用 system：MySQL 中 SYSTEM 是保留字，MyBatis-Plus 生成别名 `AS system` 会导致语法错误
+    // 属性名避开 MySQL 保留字 system，否则生成的 AS system 别名会报错
     @TableField("is_system")
     private Boolean isSystem;
     @TableField("organization_id")

@@ -4,7 +4,7 @@ import java.util.Set;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
-/** Redis-backed replacement for FunWithFlags; all optional modules default to off. */
+/** Redis 功能开关，默认关闭。 */
 @Service
 public class FeatureFlags {
     private static final String PREFIX = "fleetms:flag:";

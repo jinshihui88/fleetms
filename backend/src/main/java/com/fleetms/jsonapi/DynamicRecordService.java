@@ -19,11 +19,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-/**
- * Generic, tenant-scoped JSON:API CRUD engine backed by MyBatis-Plus mappers.
- * Every table/column identifier is validated against INFORMATION_SCHEMA and every
- * value is bound through MyBatis parameters, never concatenated into SQL.
- */
+/** 通用 JSON:API CRUD 服务：字段白名单校验、参数化绑定、租户过滤。 */
 @Service
 public class DynamicRecordService {
     private final DynamicRecordMapper mapper;
@@ -103,7 +99,7 @@ public class DynamicRecordService {
                             Map<String, Object> related = get(target, String.valueOf(refId));
                             includeIndex.put(String.valueOf(refId), related.get("data"));
                         } catch (ApiException ignored) {
-                            // A dangling reference is omitted from `included`.
+                            // 忽略无效关联。
                         }
                     }
                 }
@@ -220,7 +216,7 @@ public class DynamicRecordService {
         }
     }
 
-    /** Clears `archived_at` for a soft-deleted record (restore endpoint). */
+    /** 恢复软删除记录。 */
     public Map<String, Object> restore(String type, String id) {
         ResourceDefinition def = registry.get(type);
         if (!def.softDelete() || !registry.columns(def).contains("archived_at")) {
@@ -307,7 +303,7 @@ public class DynamicRecordService {
         try { return Integer.parseInt(value); } catch (NumberFormatException ex) { return fallback; }
     }
 
-    /** Builds a parameterized WHERE clause; each value is bound as #{params.pN}. */
+    /** 参数化 WHERE 条件构造器。 */
     private static final class Where {
         final StringBuilder sql = new StringBuilder("1=1");
         final Map<String, Object> params = new LinkedHashMap<>();

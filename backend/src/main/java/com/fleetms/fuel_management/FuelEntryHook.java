@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/** Keeps the vehicle odometer in sync with the highest recorded fuel-up reading. */
+/** 加油记录同步车辆里程。 */
 @Component
 public class FuelEntryHook implements ResourceHook {
     private final FuelEntryMapper mapper;

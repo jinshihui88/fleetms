@@ -13,7 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-/** Local disk storage implementing the same upload contract as ApiUploadController. */
+/** 本地磁盘文件存储。 */
 @Service
 public class StorageService {
     private final Path root;

@@ -4,7 +4,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
-/** Reads table metadata from INFORMATION_SCHEMA for the dynamic JSON:API layer. */
+/** 读取表结构元数据。 */
 public interface SchemaMapper {
     @Select("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
             + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = #{table}")

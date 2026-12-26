@@ -8,7 +8,7 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/** Finalizes a submitted inspection and completes its pending assignment. */
+/** 检查提交后完成对应任务。 */
 @Component
 public class InspectionHook implements ResourceHook {
     private final InspectionMapper mapper;

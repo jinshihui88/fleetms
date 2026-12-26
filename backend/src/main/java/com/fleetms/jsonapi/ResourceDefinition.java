@@ -3,7 +3,7 @@ package com.fleetms.jsonapi;
 import java.util.List;
 import java.util.Map;
 
-/** Metadata describing one AshJsonApi-compatible resource type and its MySQL table. */
+/** 资源定义。 */
 public record ResourceDefinition(
         String type,
         String path,

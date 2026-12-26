@@ -8,7 +8,7 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/** Issue numbering and status transition timestamps. */
+/** 故障编号与状态时间回填。 */
 @Component
 public class IssueHook implements ResourceHook {
     private final IssueMapper mapper;

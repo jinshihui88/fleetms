@@ -21,7 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-/** CSV exports and bulk vehicle import matching the original report routes. */
+/** 报表查询与 CSV 导入导出。 */
 @Service
 public class ReportService {
     private final ReportMapper mapper;
@@ -69,7 +69,7 @@ public class ReportService {
                 + "货车01,ABC-1234,,\"\",,货车,重型,在用,2022,45000,\n";
     }
 
-    /** Bulk-imports vehicles from the same CSV template used by VehicleLive.Import. */
+    /** CSV 批量导入车辆。 */
     public Map<String, Object> importVehicles(MultipartFile file) {
         String org = requireOrg();
         int created = 0;

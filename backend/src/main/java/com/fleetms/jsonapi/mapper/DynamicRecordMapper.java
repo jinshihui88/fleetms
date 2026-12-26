@@ -8,7 +8,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.annotations.UpdateProvider;
 
-/** MyBatis-Plus mapper for whitelisted, parameterized JSON:API CRUD on any registered table. */
+/** JSON:API 动态 SQL Mapper。 */
 public interface DynamicRecordMapper {
     @SelectProvider(type = DynamicSqlProvider.class, method = "select")
     List<Map<String, Object>> select(@Param("sql") String sql, @Param("params") Map<String, Object> params);

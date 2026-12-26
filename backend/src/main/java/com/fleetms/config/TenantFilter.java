@@ -12,7 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Resolves the `x-organization` header to an organization ID, replacing the Elixir tenant schema. */
+/** 解析 x-organization 请求头，写入租户上下文。 */
 @Component
 public class TenantFilter extends OncePerRequestFilter {
     private final OrganizationMapper organizations;

@@ -15,7 +15,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Errors use the JSON:API `errors` shape expected by the Flutter client and Bruno suite. */
+/** 统一 JSON:API 错误响应。 */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
@@ -56,7 +56,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
         log.error("Unhandled request error", ex);
-        // Do not leak stack traces or SQL details in production responses.
+        // 不向客户端泄露堆栈与 SQL 细节。
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(JsonApi.error(500, "INTERNAL_ERROR", "系统发生异常，请稍后重试。"));
     }

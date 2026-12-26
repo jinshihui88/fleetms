@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Compatible with the original FleetmsWeb.ApiMembersController routes. */
+/** 成员管理接口。 */
 @RestController
 @RequestMapping("/api/v1/members")
 public class MembersController {
@@ -57,7 +57,7 @@ public class MembersController {
         return JsonApi.collection(data, Map.of("total", data.size()), null);
     }
 
-    /** 成员详情：账号信息 + 本组织内的个人资料 + 已分配角色。 */
+    /** 成员详情：账号、资料与角色。 */
     @GetMapping("/{id}")
     public Map<String, Object> show(@PathVariable String id) {
         UserOrganization membership = findMembership(id);

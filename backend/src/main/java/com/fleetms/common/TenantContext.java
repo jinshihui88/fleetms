@@ -3,7 +3,7 @@ package com.fleetms.common;
 import java.util.Collections;
 import java.util.Set;
 
-/** Request-scoped tenant and actor context backed by a ThreadLocal. */
+/** 请求级租户与用户上下文。 */
 public final class TenantContext {
     private static final ThreadLocal<String> ORG_ID = new ThreadLocal<>();
     private static final ThreadLocal<String> ORG_PUBLIC_ID = new ThreadLocal<>();

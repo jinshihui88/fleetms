@@ -3,11 +3,7 @@ package com.fleetms.jsonapi.mapper;
 import java.util.List;
 import java.util.Map;
 
-/**
- * SQL providers for the generic JSON:API mapper. Table and column identifiers
- * are validated against INFORMATION_SCHEMA before reaching this class; all
- * values are bound through MyBatis `#{}` parameters, never concatenated.
- */
+/** JSON:API 动态 SQL 提供器，值均走参数绑定。 */
 public class DynamicSqlProvider {
     public static String select(Map<String, Object> args) {
         return String.valueOf(args.get("sql"));

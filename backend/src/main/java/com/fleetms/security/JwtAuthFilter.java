@@ -33,7 +33,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Authenticates either a user JWT or a long-lived API key, both in Authorization: Bearer. */
+/** JWT 与 API Key 认证过滤器。 */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
@@ -102,7 +102,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String subject = jwtService.parse(token).getSubject();
             return users.selectById(subject);
         } catch (JwtException | IllegalArgumentException ignored) {
-            // Fall through to API key authentication (AshAuthentication API key compatibility).
+            // JWT 解析失败时尝试 API Key。
         }
         byte[] hash = sha256(token);
         String cacheKey = "apikey:" + hex(hash);
@@ -112,7 +112,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 return users.selectById(userId);
             }
         } catch (RuntimeException ignored) {
-            // Redis outage must not break API key authentication.
+            // Redis 异常不影响认证。
         }
         return apiKeys.findOptionalByHash(hash)
                 .filter(key -> key.getExpiresAt() == null || key.getExpiresAt().isAfter(LocalDateTime.now()))
@@ -121,7 +121,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     try {
                         redis.opsForValue().set(cacheKey, user.getId());
                     } catch (RuntimeException ignored) {
-                        // Best-effort cache write.
+                        // 缓存写入失败可忽略。
                     }
                     return user;
                 })
@@ -138,7 +138,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 return result;
             }
         } catch (RuntimeException ignored) {
-            // Proceed with database lookup.
+            // 回源数据库。
         }
         Set<String> perms = new HashSet<>();
         boolean active = memberships.findByUserIdAndOrganizationId(userId, orgId)
@@ -159,7 +159,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         try {
             redis.opsForValue().set(cacheKey, perms);
         } catch (RuntimeException ignored) {
-            // Cache write is best-effort.
+            // 缓存写入失败可忽略。
         }
         return perms;
     }

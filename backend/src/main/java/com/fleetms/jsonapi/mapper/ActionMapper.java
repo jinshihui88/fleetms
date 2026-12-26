@@ -7,7 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
-/** Small targeted statements used by JSON:API custom actions. */
+/** 自定义动作 SQL。 */
 public interface ActionMapper {
     @Update("UPDATE `${table}` SET archived_at = NULL WHERE id = #{id} AND organization_id = #{orgId}")
     int restore(@Param("table") String table, @Param("id") String id, @Param("orgId") String orgId);

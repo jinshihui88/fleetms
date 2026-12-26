@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Builds JSON:API 1.0 documents matching the AshJsonApi wire format. */
+/** 构建 JSON:API 文档。 */
 public final class JsonApi {
     private JsonApi() {}
 

@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Public JSON:API surface mounted at /api/v1, compatible with AshJsonApi and the Flutter client. */
+/** JSON:API 接口：通用 CRUD 与自定义动作。 */
 @RestController
 @RequestMapping(value = "/api/v1", produces = {"application/json", "application/vnd.api+json"})
 public class JsonApiController {
@@ -80,7 +80,7 @@ public class JsonApiController {
         return ResponseEntity.noContent().build();
     }
 
-    // --- Ash custom action endpoints exposed by the Bruno collection ---
+    // 自定义动作接口
 
     @PostMapping("/{path}/{id}/restore")
     public Map<String, Object> restore(@PathVariable String path, @PathVariable String id) {

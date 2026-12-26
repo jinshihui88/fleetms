@@ -15,7 +15,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-/** Fleet dashboard aggregates, cached per organization in Redis for 60 seconds. */
+/** 仪表盘聚合，按组织缓存 60 秒。 */
 @Service
 public class DashboardService {
     private final DashboardMapper mapper;
@@ -37,13 +37,13 @@ public class DashboardService {
                 return result;
             }
         } catch (RuntimeException ignored) {
-            // Compute directly when Redis is unavailable.
+            // Redis 不可用时直接查询。
         }
         Map<String, Object> data = compute(org);
         try {
             redis.opsForValue().set(key, data, java.time.Duration.ofSeconds(60));
         } catch (RuntimeException ignored) {
-            // Best-effort cache write.
+            // 缓存写入失败可忽略。
         }
         return data;
     }

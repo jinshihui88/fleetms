@@ -12,7 +12,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Daily sweep for due service reminders, renewals and inspection assignments. */
+/** 每日扫描到期提醒与续期并发送通知。 */
 @Component
 @ConditionalOnProperty(name = "fleetms.scheduler.enabled", havingValue = "true", matchIfMissing = true)
 public class ReminderScheduler {
@@ -41,7 +41,7 @@ public class ReminderScheduler {
                 if (Boolean.FALSE.equals(redis.opsForValue().setIfAbsent(key, true,
                         java.time.Duration.ofDays(1)))) continue;
             } catch (RuntimeException ignored) {
-                // Continue without dedupe if Redis is unavailable.
+                // Redis 不可用时不走去重。
             }
             List<String> recipients = memberships.findByOrganizationId(orgId).stream()
                     .filter(m -> "active".equalsIgnoreCase(m.getStatus()))

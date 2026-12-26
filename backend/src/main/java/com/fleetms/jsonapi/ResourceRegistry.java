@@ -17,7 +17,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-/** Loads resource definitions and discovers real columns from INFORMATION_SCHEMA. */
+/** 加载资源定义与表列信息。 */
 @Component
 public class ResourceRegistry {
     private final Map<String, ResourceDefinition> byType = new LinkedHashMap<>();
@@ -49,7 +49,7 @@ public class ResourceRegistry {
 
     public boolean contains(String type) { return byType.containsKey(type); }
 
-    /** Resolves a plural JSON:API URL segment (e.g. `work-orders`) to its canonical type. */
+    /** 路径转换为资源类型。 */
     public String resolveType(String pathOrType) {
         ResourceDefinition def = byPath.get(pathOrType);
         return def == null ? pathOrType : def.type();

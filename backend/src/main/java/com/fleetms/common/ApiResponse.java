@@ -2,7 +2,7 @@ package com.fleetms.common;
 
 import java.time.Instant;
 
-/** Uniform envelope for non-JSON:API endpoints (health, uploads, reports, admin tools). */
+/** 非 JSON:API 接口的统一响应包装。 */
 public record ApiResponse<T>(boolean success, T data, String message, Instant timestamp) {
     public static <T> ApiResponse<T> ok(T data) {
         return new ApiResponse<>(true, data, null, Instant.now());
