@@ -1,12 +1,19 @@
 package com.fleetms.accounts;
 
+import com.fleetms.accounts.entity.Role;
+import com.fleetms.accounts.entity.User;
 import com.fleetms.accounts.entity.UserOrganization;
+import com.fleetms.accounts.entity.UserProfile;
+import com.fleetms.accounts.mapper.RoleMapper;
 import com.fleetms.accounts.mapper.UserMapper;
 import com.fleetms.accounts.mapper.UserOrganizationMapper;
+import com.fleetms.accounts.mapper.UserProfileMapper;
+import com.fleetms.accounts.mapper.UserRoleMapper;
 import com.fleetms.common.ApiException;
 import com.fleetms.common.JsonApi;
 import com.fleetms.common.TenantContext;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,11 +34,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class MembersController {
     private final UserOrganizationMapper memberships;
     private final UserMapper users;
+    private final UserProfileMapper profiles;
+    private final UserRoleMapper userRoles;
+    private final RoleMapper roles;
     private final AuthService authService;
 
-    public MembersController(UserOrganizationMapper memberships, UserMapper users, AuthService authService) {
+    public MembersController(UserOrganizationMapper memberships, UserMapper users, UserProfileMapper profiles,
+                             UserRoleMapper userRoles, RoleMapper roles, AuthService authService) {
         this.memberships = memberships;
         this.users = users;
+        this.profiles = profiles;
+        this.userRoles = userRoles;
+        this.roles = roles;
         this.authService = authService;
     }
 
@@ -41,6 +55,13 @@ public class MembersController {
         List<Map<String, Object>> data = memberships.findByOrganizationId(orgId).stream()
                 .map(this::resource).toList();
         return JsonApi.collection(data, Map.of("total", data.size()), null);
+    }
+
+    /** 成员详情：账号信息 + 本组织内的个人资料 + 已分配角色。 */
+    @GetMapping("/{id}")
+    public Map<String, Object> show(@PathVariable String id) {
+        UserOrganization membership = findMembership(id);
+        return JsonApi.single("user-organization", membership.getId(), detailAttributes(membership), null);
     }
 
     @PostMapping
@@ -106,6 +127,60 @@ public class MembersController {
         attrs.put("email", user == null ? null : user.getEmail());
         attrs.put("username", user == null ? null : user.getUsername());
         return JsonApi.resource("user-organization", m.getId(), attrs, null);
+    }
+
+    private Map<String, Object> detailAttributes(UserOrganization m) {
+        User user = users.selectById(m.getUserId());
+        String orgId = m.getOrganizationId();
+        Map<String, Object> attrs = new LinkedHashMap<>();
+        attrs.put("status", m.getStatus());
+        attrs.put("user_id", m.getUserId());
+        attrs.put("organization_id", orgId);
+        attrs.put("email", user == null ? null : user.getEmail());
+        attrs.put("username", user == null ? null : user.getUsername());
+        attrs.put("is_super_admin", user != null && Boolean.TRUE.equals(user.getSuperAdmin()));
+        attrs.put("confirmed_at", user == null ? null : iso(user.getConfirmedAt()));
+        attrs.put("inserted_at", iso(m.getInsertedAt()));
+        attrs.put("updated_at", iso(m.getUpdatedAt()));
+
+        UserProfile profile = profiles.findByUserIdAndOrganizationId(m.getUserId(), orgId).orElse(null);
+        attrs.put("profile", profile == null ? null : profileMap(profile));
+
+        List<String> roleIds = userRoles.findRoleIds(m.getUserId(), orgId);
+        List<Map<String, Object>> memberRoles = new ArrayList<>();
+        if (!roleIds.isEmpty()) {
+            for (Role role : roles.selectBatchIds(roleIds)) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("id", role.getId());
+                item.put("name", role.getName());
+                item.put("description", role.getDescription());
+                item.put("is_system", Boolean.TRUE.equals(role.getIsSystem()));
+                memberRoles.add(item);
+            }
+        }
+        attrs.put("roles", memberRoles);
+        return attrs;
+    }
+
+    private Map<String, Object> profileMap(UserProfile p) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("id", p.getId());
+        map.put("first_name", p.getFirstName());
+        map.put("last_name", p.getLastName());
+        map.put("other_name", p.getOtherName());
+        map.put("date_of_birth", p.getDateOfBirth() == null ? null : p.getDateOfBirth().toString());
+        map.put("phone_number", p.getPhoneNumber());
+        map.put("secondary_phone_number", p.getSecondaryPhoneNumber());
+        map.put("address", p.getAddress());
+        map.put("city", p.getCity());
+        map.put("state", p.getState());
+        map.put("postal_code", p.getPostalCode());
+        map.put("profile_photo", p.getProfilePhoto());
+        return map;
+    }
+
+    private static String iso(LocalDateTime value) {
+        return value == null ? null : value.toInstant(java.time.ZoneOffset.UTC).toString();
     }
 
     private String requireOrg() {

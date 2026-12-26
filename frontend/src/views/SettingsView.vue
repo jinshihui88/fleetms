@@ -51,6 +51,11 @@ const embeddedForm = ref<Record<string, any>>({});
 const embeddedBusy = ref(false);
 const embeddedCfg = computed(() => RESOURCES[embeddedType.value]);
 const passwordForm = ref({ current: '', new: '' });
+/* 成员详情弹窗 */
+const memberOpen = ref(false);
+const memberDetail = ref<any>(null);
+const memberLoading = ref(false);
+const memberError = ref('');
 const message = ref('');
 const error = ref('');
 const theme = ref(localStorage.getItem('app-theme') || 'midnight');
@@ -114,7 +119,7 @@ onMounted(async () => {
   await loadOrg();
   try {
     const doc = await apiFetch<any>('/api/v1/members');
-    members.value = (doc.data || []).map((m: any) => m.attributes);
+    members.value = (doc.data || []).map((m: any) => ({ id: m.id, ...(m.attributes || {}) }));
   } catch { /* optional */ }
   try {
     const [roles, tags] = await Promise.all([
@@ -285,6 +290,48 @@ async function deleteRoleRow(row: Record<string, any>) {
   } catch (e: any) { error.value = e.message; }
 }
 
+/* 成员查看：按成员关系 ID 拉取账号、本组织个人资料与角色 */
+async function openMember(row: Record<string, any>) {
+  memberOpen.value = true;
+  memberDetail.value = null;
+  memberError.value = '';
+  if (!row?.id) {
+    memberError.value = '成员数据缺少标识（id），请刷新页面后重试。';
+    return;
+  }
+  memberLoading.value = true;
+  try {
+    const doc = await apiFetch<any>(`/api/v1/members/${encodeURIComponent(row.id)}`);
+    const attrs = doc?.data?.attributes || {};
+    memberDetail.value = { id: doc?.data?.id || row.id, ...attrs };
+  } catch (e: any) { memberError.value = e.message; }
+  finally { memberLoading.value = false; }
+}
+const memberProfile = computed<any>(() => memberDetail.value?.profile || null);
+const memberName = computed(() => {
+  const p = memberProfile.value;
+  return (p ? joinName(p.first_name, p.last_name) : '') || memberDetail.value?.username || memberDetail.value?.email || '成员';
+});
+const memberStatusText = computed(() => {
+  const s = memberDetail.value?.status;
+  if (!s || s === 'active' || s === '正常') return '正常';
+  if (s === 'suspended' || s === '已停用') return '已停用';
+  return s;
+});
+const memberStatusClass = computed(() => (memberStatusText.value === '正常' ? 'badge badge-success' : 'badge badge-danger'));
+const memberSourceText = computed(() => (memberDetail.value?.is_super_admin ? '平台管理员' : '组织成员'));
+const memberAddress = computed(() => {
+  const p = memberProfile.value;
+  if (!p) return '—';
+  return [p.address, p.city, p.state, p.postal_code].map((s: string) => (s || '').trim()).filter(Boolean).join(' · ') || '—';
+});
+function formatTime(value: any, dateOnly = false): string {
+  if (!value) return '—';
+  const s = String(value);
+  if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return s;
+  return dateOnly ? s.slice(0, 10) : s.slice(0, 16).replace('T', ' ');
+}
+
 watch(tab, next => {
   if (next === 'roles') loadEmbedded('role');
   else if (next === 'tags') loadEmbedded('tag');
@@ -446,7 +493,7 @@ watch(tab, next => {
 
     <div v-else-if="tab === 'users'" class="card">
       <div class="card-header"><h3>组织成员</h3></div>
-      <DataTable :rows="members" :columns="['email', 'username', 'status']" :show-actions="false" />
+      <DataTable :rows="members" :columns="['email', 'username', 'status']" @open="openMember" />
     </div>
 
     <div v-else-if="tab === 'roles'" class="card">
@@ -534,5 +581,75 @@ watch(tab, next => {
         </div>
       </div>
     </div>
+    <div v-if="memberOpen" class="modal-backdrop" @click.self="memberOpen = false">
+      <div class="modal member-modal">
+        <div class="modal-header">
+          <h3>成员详情</h3>
+          <button class="icon-btn" @click="memberOpen = false">✕</button>
+        </div>
+        <div class="modal-body">
+          <p v-if="memberLoading" class="list-sub">加载中...</p>
+          <div v-else-if="memberError" class="alert alert-error" style="margin-bottom:0">{{ memberError }}</div>
+          <template v-else-if="memberDetail">
+            <div class="member-head">
+              <div class="profile-avatar member-avatar">{{ memberName.slice(0, 1).toUpperCase() }}</div>
+              <div class="member-head-main">
+                <div class="member-head-name">{{ memberName }}</div>
+                <div class="list-sub">{{ memberDetail.email || '—' }}<template v-if="memberDetail.username"> · {{ memberDetail.username }}</template></div>
+              </div>
+              <span :class="memberStatusClass">{{ memberStatusText }}</span>
+            </div>
+
+            <div class="profile-section">
+              <div class="profile-section-title">账号信息</div>
+              <div class="profile-meta member-meta">
+                <div class="profile-meta-row"><span>邮箱</span><strong>{{ memberDetail.email || '—' }}</strong></div>
+                <div class="profile-meta-row"><span>用户名</span><strong>{{ memberDetail.username || '—' }}</strong></div>
+                <div class="profile-meta-row"><span>成员状态</span><strong>{{ memberStatusText }}</strong></div>
+                <div class="profile-meta-row"><span>账号类型</span><strong>{{ memberSourceText }}</strong></div>
+                <div class="profile-meta-row"><span>加入组织时间</span><strong>{{ formatTime(memberDetail.inserted_at) }}</strong></div>
+                <div class="profile-meta-row"><span>最近更新</span><strong>{{ formatTime(memberDetail.updated_at) }}</strong></div>
+              </div>
+            </div>
+
+            <div class="profile-section">
+              <div class="profile-section-title">个人资料</div>
+              <div v-if="memberProfile" class="profile-meta member-meta">
+                <div class="profile-meta-row"><span>姓名</span><strong>{{ joinName(memberProfile.first_name, memberProfile.last_name) || '—' }}</strong></div>
+                <div class="profile-meta-row"><span>常用称呼</span><strong>{{ memberProfile.other_name || '—' }}</strong></div>
+                <div class="profile-meta-row"><span>出生日期</span><strong>{{ formatTime(memberProfile.date_of_birth, true) }}</strong></div>
+                <div class="profile-meta-row"><span>手机号</span><strong>{{ memberProfile.phone_number || '—' }}</strong></div>
+                <div class="profile-meta-row"><span>备用电话</span><strong>{{ memberProfile.secondary_phone_number || '—' }}</strong></div>
+                <div class="profile-meta-row"><span>居住地址</span><strong>{{ memberAddress }}</strong></div>
+              </div>
+              <p v-else class="list-sub" style="margin:0">该成员尚未填写个人资料。</p>
+            </div>
+
+            <div class="profile-section" style="border-bottom:0;margin-bottom:0;padding-bottom:0">
+              <div class="profile-section-title">已分配角色</div>
+              <div v-if="memberDetail.roles?.length" class="member-roles">
+                <span v-for="r in memberDetail.roles" :key="r.id" class="badge badge-brand" :title="r.description || ''">
+                  {{ r.name || r.id }}<template v-if="r.is_system"> · 系统</template>
+                </span>
+              </div>
+              <p v-else class="list-sub" style="margin:0">暂未分配角色。</p>
+            </div>
+          </template>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" @click="memberOpen = false">关闭</button>
+        </div>
+      </div>
+    </div>
   </AppShell>
 </template>
+
+<style scoped>
+.member-modal { max-width: 560px; }
+.member-head { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px dashed var(--border); }
+.member-avatar { width: 48px; height: 48px; font-size: 18px; margin: 0; flex: 0 0 auto; }
+.member-head-main { flex: 1; min-width: 0; }
+.member-head-name { font-size: 15px; font-weight: 700; }
+.member-meta { margin-top: 0; padding-top: 0; border-top: 0; }
+.member-roles { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
