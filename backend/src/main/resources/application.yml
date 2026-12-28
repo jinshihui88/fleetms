@@ -45,6 +45,26 @@ fleetms:
     dir: ${STORAGE_DIR:./storage}
   scheduler:
     enabled: ${SCHEDULER_ENABLED:true}
+  rag:
+    milvus:
+      uri: ${MILVUS_URI:http://127.0.0.1:19530}
+      token: ${MILVUS_TOKEN:}
+      collection: ${MILVUS_COLLECTION:fleetms_rag_chunks}
+    deepseek:
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      api-key: ${DEEPSEEK_API_KEY:}
+      model: ${DEEPSEEK_MODEL:deepseek-flash}
+      temperature: ${DEEPSEEK_TEMPERATURE:0.2}
+      timeout-seconds: ${DEEPSEEK_TIMEOUT_SECONDS:90}
+    embedding:
+      base-url: ${EMBEDDING_BASE_URL:https://open.bigmodel.cn/api/paas/v4}
+      api-key: ${EMBEDDING_API_KEY:}
+      model: ${EMBEDDING_MODEL:embedding-3}
+      dimension: ${EMBEDDING_DIMENSION:2048}
+      timeout-seconds: ${EMBEDDING_TIMEOUT_SECONDS:45}
+    retrieval:
+      top-k: ${RAG_TOP_K:5}
+      min-score: ${RAG_MIN_SCORE:0.0}
 
 springdoc:
   api-docs:

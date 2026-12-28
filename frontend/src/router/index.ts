@@ -14,9 +14,15 @@ import InspectionFormBuilderView from '../views/InspectionFormBuilderView.vue';
 import SettingsView from '../views/SettingsView.vue';
 import CalendarView from '../views/CalendarView.vue';
 import AdminView from '../views/AdminView.vue';
+import KnowledgeBaseView from '../views/KnowledgeBaseView.vue';
+import RagDocumentsView from '../views/RagDocumentsView.vue';
+import RagChatView from '../views/RagChatView.vue';
 
 const orgRoutes: RouteRecordRaw[] = [
   { path: '', name: 'dashboard', component: DashboardView },
+  { path: 'knowledge-base', name: 'rag-bases', component: KnowledgeBaseView },
+  { path: 'rag-documents', name: 'rag-documents', component: RagDocumentsView },
+  { path: 'rag-chat', name: 'rag-chat', component: RagChatView },
   { path: 'calendar', name: 'calendar', component: CalendarView },
   { path: 'reports', name: 'reports', component: ReportsView },
   { path: 'reports/:kind', name: 'report-kind', component: ReportsView },

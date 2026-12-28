@@ -1,8 +1,9 @@
 export interface FieldDef {
   key: string;
   label: string;
-  type?: 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'select' | 'checkbox';
+  type?: 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'select' | 'checkbox' | 'lookup';
   options?: string[];
+  lookup?: string;
   required?: boolean;
   full?: boolean;
 }
@@ -17,6 +18,7 @@ export interface ResourceConfig {
   search?: string[];
   filters?: Array<{ key: string; label: string; options: string[] }>;
   showLink?: boolean;
+  viewPage?: boolean;
 }
 
 const f = (key: string, label: string, type: FieldDef['type'] = 'text', extra: Partial<FieldDef> = {}): FieldDef =>
@@ -132,8 +134,9 @@ export const RESOURCES: Record<string, ResourceConfig> = {
       { key: 'priority', label: '优先级', options: ISSUE_PRIORITY }
     ],
     showLink: true,
+    viewPage: true,
     fields: [
-      f('title', '故障标题', 'text', { required: true }), f('vehicle_id', '车辆 ID'),
+      f('title', '故障标题', 'text', { required: true }), f('vehicle_id', '车辆', 'lookup', { lookup: 'vehicle_id' }),
       f('priority', '优先级', 'select', { options: ISSUE_PRIORITY }),
       f('status', '状态', 'select', { options: ISSUE_STATUS }),
       f('due_date', '截止日期', 'date'), f('mileage', '里程（公里）', 'number'), f('hours', '工时（小时）', 'number'),
@@ -296,13 +299,16 @@ export const RESOURCES: Record<string, ResourceConfig> = {
 export const NAV_GROUPS: Array<{ title: string; items: Array<{ label: string; path: string }> }> = [
   { title: '总览', items: [
     { label: '仪表盘', path: '' },
-    { label: '日历', path: 'calendar' },
-    { label: '通知', path: 'notifications' },
-    { label: '报表', path: 'reports' }
+    { label: '通知', path: 'notifications' }
+  ]},
+  { title: '知识库', items: [
+    { label: '知识库管理', path: 'knowledge-base' },
+    { label: '文档管理', path: 'rag-documents' },
+    { label: '智能问答', path: 'rag-chat' }
   ]},
   { title: '车队管理', items: [
-    { label: '车辆', path: 'vehicles' },
-    { label: '批量导入', path: 'vehicles/import' },
+    { label: '车辆档案', path: 'vehicles' },
+    { label: '车辆批量导入', path: 'vehicles/import' },
     { label: '用车分配', path: 'assignments' },
     { label: '证件续期', path: 'renewals' },
     { label: '车辆分组', path: 'vehicle-groups' }
@@ -319,18 +325,6 @@ export const NAV_GROUPS: Array<{ title: string; items: Array<{ label: string; pa
     { label: '检查记录', path: 'inspections' },
     { label: '检查计划', path: 'inspection-schedules' },
     { label: '任务分配', path: 'inspection-assignments' }
-  ]},
-  { title: '日常运营', items: [
-    { label: '故障报修', path: 'issues' },
-    { label: '加油记录', path: 'fuel' },
-    { label: '费用记录', path: 'expenses' },
-    { label: '司机', path: 'drivers' },
-    { label: '联系人', path: 'contacts' }
-  ]},
-  { title: '备件库存', items: [
-    { label: '备件', path: 'parts' },
-    { label: '库存数量', path: 'part-stock' },
-    { label: '仓库位置', path: 'inventory-locations' }
   ]},
   { title: '组织管理', items: [
     { label: '设置', path: 'settings' }

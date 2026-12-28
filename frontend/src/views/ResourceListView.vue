@@ -79,6 +79,17 @@ async function openEdit(id: string) {
     modalOpen.value = true;
   } catch (e: any) { error.value = e.message; }
 }
+/** 查看：配置了独立详情页的资源跳转详情页，其余资源保持原有编辑弹窗行为 */
+function onOpen(row: Record<string, any>) {
+  if (cfg.value.viewPage) {
+    router.push(`${basePath.value}/${row.id}`);
+    return;
+  }
+  editingId.value = row.id;
+  Object.keys(form).forEach(k => delete form[k]);
+  Object.assign(form, row);
+  modalOpen.value = true;
+}
 async function save() {
   busy.value = true;
   error.value = '';
@@ -127,7 +138,7 @@ function onSort(key: string) {
       </div>
       <DataTable
         :rows="rows" :columns="cfg.columns" :base-path="cfg.showLink ? basePath : undefined"
-        @sort="onSort" @open="editingId = $event.id; Object.assign(form, $event); modalOpen = true"
+        @sort="onSort" @open="onOpen"
       />
       <div class="pagination">
         <span>共 {{ meta.total ?? rows.length }} 条记录 · 第 {{ page }} / {{ meta.pages || 1 }} 页</span>

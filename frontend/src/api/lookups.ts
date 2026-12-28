@@ -82,3 +82,35 @@ export function lookupName(column: string, value: any): string | undefined {
   if (!src || value === null || value === undefined || value === '') return undefined;
   return resolved.get(src.path)?.get(String(value));
 }
+
+
+export interface LookupOption {
+  id: string;
+  label: string;
+}
+
+const optionCache = new Map<string, LookupOption[]>();
+
+/** 按外键列加载下拉选项（ID + 名称），供表单选择关联记录使用。 */
+export async function loadLookupOptions(column: string): Promise<LookupOption[]> {
+  const src = SOURCES[column];
+  if (!src) return [];
+  const cached = optionCache.get(src.path);
+  if (cached) return cached;
+  const query = new URLSearchParams({ 'page[size]': '100' }).toString();
+  try {
+    const doc = await apiFetch<any>(`${src.path}?${query}`);
+    const data = Array.isArray(doc?.data) ? doc.data : [];
+    const options: LookupOption[] = [];
+    for (const item of data) {
+      const attrs = item.attributes || {};
+      const label = src.label(attrs);
+      const key = src.key ? src.key(attrs) : String(item.id);
+      if (key && label) options.push({ id: String(key), label });
+    }
+    optionCache.set(src.path, options);
+    return options;
+  } catch {
+    return [];
+  }
+}

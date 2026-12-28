@@ -3,6 +3,7 @@ package com.fleetms.storage;
 import com.fleetms.common.ApiException;
 import com.fleetms.common.TenantContext;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -44,6 +45,22 @@ public class StorageService {
         result.put("content_type", file.getContentType());
         result.put("byte_size", file.getSize());
         return result;
+    }
+
+    /** 按组织与存储键读取文件，供异步索引任务使用。 */
+    public InputStream open(String orgId, String key) {
+        if (orgId == null || key == null || !key.startsWith(orgId + "/")) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "存储键无效。");
+        }
+        try {
+            Path target = root.resolve(key).normalize();
+            if (!target.startsWith(root) || !Files.isRegularFile(target)) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "文件不存在。");
+            }
+            return Files.newInputStream(target);
+        } catch (IOException ex) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "读取文件失败。");
+        }
     }
 
     public void delete(String key) {

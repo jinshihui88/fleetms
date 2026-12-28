@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { onMounted, reactive, ref, watch } from 'vue';
 import type { FieldDef } from '../api/resources';
+import { loadLookupOptions, type LookupOption } from '../api/lookups';
 
 const props = defineProps<{ fields: FieldDef[]; modelValue: Record<string, any> }>();
 const emit = defineEmits<{ (e: 'update:modelValue', value: Record<string, any>): void }>();
 
 const form = reactive<Record<string, any>>({});
+const lookupOpts = ref<Record<string, LookupOption[]>>({});
 
 watch(() => props.modelValue, value => {
   Object.keys(form).forEach(k => delete form[k]);
@@ -14,9 +16,20 @@ watch(() => props.modelValue, value => {
 
 watch(form, value => emit('update:modelValue', { ...value }), { deep: true });
 
+onMounted(async () => {
+  for (const field of props.fields) {
+    if (field.lookup) lookupOpts.value[field.key] = await loadLookupOptions(field.lookup);
+  }
+});
+
 function onInput(key: string, e: Event) {
   const target = e.target as HTMLInputElement;
   form[key] = target.type === 'checkbox' ? target.checked : target.value;
+}
+
+function lookupLabel(field: FieldDef): string {
+  const hit = (lookupOpts.value[field.key] || []).find(o => o.id === String(form[field.key]));
+  return hit ? hit.label : String(form[field.key]);
 }
 </script>
 
@@ -31,6 +44,18 @@ function onInput(key: string, e: Event) {
         :checked="!!form[field.key]"
         @change="onInput(field.key, $event)"
       />
+      <select
+        v-else-if="field.lookup"
+        :id="`f-${field.key}`"
+        v-model="form[field.key]"
+      >
+        <option value="">— 请选择 —</option>
+        <option
+          v-if="form[field.key] && !(lookupOpts[field.key] || []).some(o => o.id === String(form[field.key]))"
+          :value="form[field.key]"
+        >{{ lookupLabel(field) }}</option>
+        <option v-for="opt in lookupOpts[field.key] || []" :key="opt.id" :value="opt.id">{{ opt.label }}</option>
+      </select>
       <select
         v-else-if="field.type === 'select'"
         :id="`f-${field.key}`"

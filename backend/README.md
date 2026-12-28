@@ -321,3 +321,70 @@ mvn -DskipTests package                 # 打包 target/fleetms-backend-0.2.0.ja
 6. **生产配置**：替换 `JWT_SECRET` 与数据库/Redis 口令；`STORAGE_DIR` 挂载持久卷或改用对象存储；关闭或保护 springdoc 端点；前端构建产物建议由 Nginx 托管并反向代理 `/api`。
 7. **MySQL 保留字**：实体属性名避免使用 `system` 等保留字（MyBatis-Plus 生成的 `AS system` 别名会触发语法错误，`Role.isSystem` 已规避）。
 8. **API Key 缓存**：`JwtAuthFilter` 中 API Key 解析结果写入 Redis 未设置过期时间，建议按 Key 过期时间设置 TTL。
+
+## 10、RAG 知识库模块
+
+### 10.1 新增依赖与技术栈
+
+- `io.milvus:milvus-sdk-java:3.0.8`：与本机 Milvus v3.0.8 官方兼容版本匹配，向量库部署在 `milvus/`（Docker Compose，含 etcd 与 MinIO）。
+- `org.apache.tika:tika-core` + `tika-parsers-standard-package:3.2.2`：PDF/DOCX/XLSX/HTML/纯文本解析；`tika-core` 在 3.x 为 provided scope，需显式引入。
+- LLM：`DeepSeek API`（OpenAI 兼容 `/chat/completions`，默认模型 `deepseek-flash`）；Embedding：智谱 BigModel `embedding-3`（OpenAI 兼容 `/embeddings`，默认 2048 维；DeepSeek 不提供向量化接口）。
+- 异步：`@Async` + `ragIndexExecutor` 线程池（2~4 线程）；不引入 Spring AI/LangChain4j，直接用 Spring `RestClient` 调用模型，减少依赖与版本冲突。
+
+### 10.2 环境变量
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `MILVUS_URI` | `http://127.0.0.1:19530` | Milvus gRPC 地址 |
+| `MILVUS_TOKEN` | 空 | Milvus 鉴权令牌（本地未启用） |
+| `MILVUS_COLLECTION` | `fleetms_rag_chunks` | 向量集合名 |
+| `DEEPSEEK_API_KEY` | 空 | DeepSeek API Key，必填才能问答 |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | DeepSeek 接口地址 |
+| `DEEPSEEK_MODEL` | `deepseek-flash` | 对话模型 |
+| `EMBEDDING_API_KEY` | 依次回退 `ZHIPU_API_KEY`、`OPENAI_API_KEY` | 智谱 API Key，必填才能建索引 |
+| `EMBEDDING_BASE_URL` | `https://open.bigmodel.cn/api/paas/v4` | 向量化接口地址 |
+| `EMBEDDING_MODEL` | `embedding-3` | 向量化模型 |
+| `EMBEDDING_DIMENSION` | `2048` | 向量维度，须与模型一致；换模型须重建集合 |
+| `RAG_TOP_K` / `RAG_MIN_SCORE` | `5` / `0.0` | 召回条数与最低相似度 |
+
+### 10.3 智谱 API Key 获取与配置
+
+1. 注册并登录智谱开放平台 `https://open.bigmodel.cn/`，进入「API Keys」页面 `https://open.bigmodel.cn/usercenter/apikeys` 创建密钥并复制。
+2. 启动后端前设置环境变量（Windows PowerShell）：
+
+```powershell
+$env:DEEPSEEK_API_KEY="sk-你的DeepSeek密钥"
+$env:EMBEDDING_API_KEY="你的智谱APIKey"
+```
+
+3. 默认使用 `embedding-3` 的 2048 维向量（该模型支持 256/512/1024/2048，`embedding-2` 固定 1024 维）。若改用其他维度或模型，需同步修改 `EMBEDDING_MODEL`、`EMBEDDING_DIMENSION` 并重建 Milvus 集合。
+4. 官方接口文档：`https://docs.bigmodel.cn/api-reference/模型-api/文本嵌入`；OpenAI 兼容说明：`https://docs.bigmodel.cn/cn/guide/develop/openai/introduction`。
+
+### 10.4 表结构与数据隔离
+
+Flyway `V5__rag_knowledge_base.sql` 新增 5 表：`knowledge_bases`、`documents`、`document_chunks`、`qa_sessions`、`qa_messages`，全部带 `organization_id`。Milvus 集合以 `organization_id` 为 `partition_key`，检索表达式强制拼接 `organization_id == "<当前组织>" and knowledge_base_id == "<知识库>"`，避免跨组织与跨知识库召回。
+
+### 10.5 接口清单（`/api/v1/rag`）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/status` | Milvus 连通性与模型配置状态 |
+| GET / POST | `/knowledge-bases` | 知识库列表 / 创建 |
+| GET / PATCH / DELETE | `/knowledge-bases/{id}` | 详情 / 更新 / 删除（含向量与文档清理） |
+| GET / POST | `/knowledge-bases/{id}/documents` | 文档列表 / 上传并异步建索引 |
+| GET | `/documents/{id}` | 文档索引状态（pending/processing/indexed/failed） |
+| POST / DELETE | `/documents/{id}/reindex`、`/documents/{id}` | 重新索引 / 删除文档与向量 |
+| GET | `/knowledge-bases/{id}/sessions`、`/sessions/{id}/messages` | 问答会话与消息历史 |
+| POST | `/ask` | 检索问答，返回答案、会话 ID 与引用来源 |
+
+### 10.6 处理链路与验证
+
+上传 → `StorageService` 落盘 → `DocumentParser`（Tika 解析 + 中文段落切片，默认 800 字符/重叠 100）→ `OpenAiEmbeddingClient` 批量向量化（32 条/批）→ `MilvusVectorStore` 写入 → `document_chunks` 落库；异常写入 `documents.error_message`。问答 → 问题向量化 → Milvus 检索 → 拼接带 `[n]` 编号的资料上下文 → DeepSeek 生成 → 持久化问答与引用。
+
+`mvn test` 4 个用例通过。使用本地模型 Mock 服务在 8081 实例完成端到端验证：Flyway V5 迁移、Milvus 集合创建与 ping、知识库 CRUD、Tika 解析与切片、向量写入与检索、引用溯源、会话持久化、401/403/404 权限校验、知识库删除清理均通过。真实 DeepSeek 与 Embedding API 调用需配置对应 Key 后验证。
+
+### 10.7 已知限制
+
+- 扫描版 PDF 未接入 OCR，可能解析出空文本（文档仍标记 `indexed` 但切片数为 0）。
+- 文档处理状态未通过通知中心推送，前端轮询刷新；大规模场景建议改用 Redis Stream/RabbitMQ 并接入 `NotificationService`。
+- 模型 Key 与向量维度变更需删除并重建 Milvus 集合；`milvus/docker-compose.yml` 默认端口绑定 `0.0.0.0` 且无鉴权，公网暴露前须收紧绑定并启用鉴权。
